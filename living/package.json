@@ -1,0 +1,1 @@
+{"name":"chessneo-living","private":true,"scripts":{"build":"esbuild living.mjs --bundle --minify --format=iife --target=chrome70 --legal-comments=inline --outfile=../app/assets/living.js"},"dependencies":{"three":"0.160.1"},"devDependencies":{"esbuild":"0.21.5"}}

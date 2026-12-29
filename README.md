@@ -2,7 +2,20 @@
 
 Android uchun o‘zbekcha shaxmat ilovasi. Internetsiz ishlaydi, reklama va ro‘yxatdan o‘tish yo‘q.
 
-**Yuklab olish:** [dist/ChessNeo-1.0.apk](dist/ChessNeo-1.0.apk) (Android 7.0 va undan yuqori)
+**Yuklab olish:** [dist/ChessNeo-2.0.apk](dist/ChessNeo-2.0.apk) (Android 7.0 va undan yuqori)
+
+## Tirik shaxmat
+
+Haqiqiy shaxmat qoidalari, lekin 32 ta dona 32 ta qahramon: har birining nomi, kayfiyati va xotirasi bor.
+
+- **Kayfiyat taxtadan chiqadi.** Tahdid ostidagi dona titraydi, urish imkoni borlari shaylanadi, do‘stini yo‘qotgani qayg‘uradi, uzoq yurmagani mudraydi.
+- **Donalar fikr bildiradi.** Yomon katakka yuborsangiz, dona kim olishini aytib, tasdiq so‘raydi. Ikki va undan ko‘p dona olgani esa qo‘rqmaydi.
+- **Navbat ko‘rinib turadi.** Sizning navbatingizda donalaringiz o‘girilib, buyruq kutadi.
+- **Hech kim o‘lmaydi.** Olingan dona taxta chetiga uchib tushadi va tomosha qiladi.
+- **Kun o‘tadi.** O‘yin tongda boshlanadi, uzoq davom etsa tunda chiroqlar yorug‘ida tugaydi.
+- **Solnoma.** O‘yindan keyin har bir donaning tarixi o‘qiladi.
+
+Fil haqiqiy fil, farzin esa sallali vazir. Barcha qahramonlar kod bilan yasalgan (`living/folk.mjs`).
 
 ## Imkoniyatlar
 
@@ -21,6 +34,7 @@ Android uchun o‘zbekcha shaxmat ilovasi. Internetsiz ishlaydi, reklama va ro�
 | `app/assets/app.js` | Ekranlar va o‘yin mantiqi |
 | `app/assets/art.js` | Donalar va belgilar (SVG) |
 | `app/assets/puzzles.js` | Masalalar, `tools/make-puzzles.js` yaratgan |
+| `living/` | Tirik rejim manbasi (three.js); natijasi `app/assets/living.js` |
 | `app/src` | Android qobig‘i (WebView) |
 
 ## Yig‘ish
@@ -30,9 +44,10 @@ Ubuntu 24.04 da:
 ```bash
 sudo apt install aapt zipalign apksigner dalvik-exchange libandroid-23-java openjdk-21-jdk-headless
 node tools/test-engine.js
+(cd living && npm install && npm run build)
 KEYSTORE=/yo‘l/chessneo.keystore KEYSTORE_PASS=parol ./build.sh
 ```
 
 Yangi versiya eskisining ustiga o‘rnatilishi uchun har safar bir xil imzo kaliti ishlatilishi kerak. Kalitni repositoryga qo‘shmang.
 
-Shriftlar: Unbounded va Onest (SIL Open Font License, `app/assets/fonts`).
+3D kutubxona: three.js (MIT). Shriftlar: Unbounded va Onest (SIL Open Font License, `app/assets/fonts`).
