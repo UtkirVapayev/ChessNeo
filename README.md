@@ -2,7 +2,7 @@
 
 Android uchun o‘zbekcha shaxmat ilovasi. Internetsiz ishlaydi, reklama va ro‘yxatdan o‘tish yo‘q.
 
-**Yuklab olish:** [dist/ChessNeo-2.0.apk](dist/ChessNeo-2.0.apk) (Android 7.0 va undan yuqori)
+**Yuklab olish:** [dist/ChessNeo-3.0.apk](dist/ChessNeo-3.0.apk) (Android 7.0 va undan yuqori)
 
 ## Tirik shaxmat
 
@@ -11,11 +11,22 @@ Haqiqiy shaxmat qoidalari, lekin 32 ta dona 32 ta qahramon: har birining nomi, k
 - **Kayfiyat taxtadan chiqadi.** Tahdid ostidagi dona titraydi, urish imkoni borlari shaylanadi, do‘stini yo‘qotgani qayg‘uradi, uzoq yurmagani mudraydi.
 - **Donalar fikr bildiradi.** Yomon katakka yuborsangiz, dona kim olishini aytib, tasdiq so‘raydi. Ikki va undan ko‘p dona olgani esa qo‘rqmaydi.
 - **Navbat ko‘rinib turadi.** Sizning navbatingizda donalaringiz o‘girilib, buyruq kutadi.
-- **Hech kim o‘lmaydi.** Olingan dona taxta chetiga uchib tushadi va tomosha qiladi.
+- **Jang sahnalari.** Har bir dona o‘ziga xos anime uslubida halok bo‘ladi, so‘ng ruhi taxta chetidan tomosha qiladi:
+
+  | Dona | Sahna |
+  |---|---|
+  | Piyoda | Osmonga uchib, yulduz bo‘lib chaqnaydi |
+  | Ot | Girdobda soyalarga bo‘linib, shamolga aylanadi |
+  | Fil | Yerni larzaga solib qulaydi va billurdek sochiladi |
+  | Rux | Bir zarbda qiyalab kesilib, g‘ishtma-g‘isht qulaydi |
+  | Farzin | Girih doirasida ko‘tarilib, oltin yaproqlarga aylanadi |
+  | Shoh | Vaqt to‘xtaydi, toji yerga tushadi |
+
+  Sozlamalarda “To‘liq”, “Qisqa” yoki “O‘chiq” qilish mumkin.
 - **Kun o‘tadi.** O‘yin tongda boshlanadi, uzoq davom etsa tunda chiroqlar yorug‘ida tugaydi.
 - **Solnoma.** O‘yindan keyin har bir donaning tarixi o‘qiladi.
 
-Fil haqiqiy fil, farzin esa sallali vazir. Barcha qahramonlar kod bilan yasalgan (`living/folk.mjs`).
+Fil haqiqiy fil, farzin esa sallali vazir. Barcha qahramonlar kod bilan yasalgan (`living/folk.mjs`), jang sahnalari `living/fx.mjs` da.
 
 ## Imkoniyatlar
 
