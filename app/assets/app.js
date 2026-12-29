@@ -4,12 +4,13 @@
   var C = ChessCore(), MATE = C.MATE;
   var LV = [['Havaskor', 1], ['O‘quvchi', 2], ['Klubchi', 3], ['Tajribali', 4], ['Usta', 5], ['Grossmeyster', 6]];
   var TC = [['Cheksiz', 0, 0], ['3+2', 3, 2], ['5', 5, 0], ['10', 10, 0], ['15+10', 15, 10]];
-  var WHY = { mate: 'Shoh va mot', stalemate: 'Pat', fifty: '50 yurish qoidasi', repetition: 'Uch marta takrorlanish', material: 'Mot qilishga dona yetarli emas', time: 'Vaqt tugadi', resign: 'Taslim bo‘lish', agree: 'Kelishuv' };
+  var WHY = { mate: 'Shoh va mot', stalemate: 'Pat', fifty: '50 yurish qoidasi', repetition: 'Uch marta takrorlanish', material: 'Mot qilishga dona yetarli emas', time: 'Vaqt tugadi', resign: 'Taslim bo‘lish', agree: 'Kelishuv', goal: 'Maqsad hal bo‘ldi' };
 
   /* ---------- Xotira ---------- */
-  var DEF = { set: { sound: true, vib: true, dots: true, coord: true, board: 'firuza', talk: true, fx: 2 }, last: { live: 1, mode: 'ai', level: 1, color: 'w', tc: 0 }, solved: {}, stats: {}, games: [], cur: null };
+  var DEF = { set: { sound: true, vib: true, dots: true, coord: true, board: 'firuza', talk: true, fx: 2, skin: 'firuza' }, last: { live: 1, mode: 'ai', level: 1, color: 'w', tc: 0 }, solved: {}, stats: {}, games: [], cur: null, coins: 0, own: { 's-firuza': 1, 'b-firuza': 1, 'b-anor': 1, 'b-lojuvard': 1 }, story: {}, less: {} };
   var S = JSON.parse(JSON.stringify(DEF));
   try { var raw = JSON.parse(localStorage.getItem('chessneo') || '{}'); Object.keys(raw).forEach(function (k) { S[k] = DEF[k] && !Array.isArray(DEF[k]) ? Object.assign({}, DEF[k], raw[k]) : raw[k]; }); } catch (e) {}
+  if (S.v !== 4) { S.v = 4; S.coins = Object.keys(S.solved).length * 5 + Object.keys(S.stats).reduce(function (n, k) { return n + S.stats[k].W * 10; }, 0); }
   function save() { try { localStorage.setItem('chessneo', JSON.stringify(S)); } catch (e) {} }
 
   /* ---------- Dvigatel (alohida oqimda) ---------- */
@@ -142,18 +143,19 @@
 
   /* ---------- Sahifalar ---------- */
   var view = 'home', G = null, timer = null, leave = null;
-  function go(v) { if (leave) { leave(); leave = null; } clearInterval(timer); kill(); view = v; nav.hidden = false; drawNav(); ({ home: home, puz: puz, stats: stats, set: setts })[v](); app.scrollTop = 0; }
-  function drawNav() { nav.innerHTML = [['home', 'play', 'O‘yin'], ['puz', 'puzzle', 'Masalalar'], ['stats', 'stats', 'Natijalar'], ['set', 'set', 'Sozlamalar']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (view === x[0] ? 'on' : '') + '">' + ART.icon(x[1]) + x[2] + '</button>'; }).join(''); }
+  function go(v) { if (leave) { leave(); leave = null; } clearInterval(timer); kill(); view = v; nav.hidden = false; drawNav(); closeSheet(false); ({ home: home, puz: puz, story: story, learn: learn, shop: shop, stats: stats, set: setts })[v](); app.scrollTop = 0; }
+  function drawNav() { nav.innerHTML = [['home', 'play', 'O‘yin'], ['story', 'story', 'Hikoya'], ['learn', 'learn', 'Maktab'], ['shop', 'shop', 'To‘plam'], ['stats', 'stats', 'Natijalar']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (view === x[0] ? 'on' : '') + '">' + ART.icon(x[1]) + x[2] + '</button>'; }).join(''); }
   nav.onclick = function (e) { var b = e.target.closest('[data-v]'); if (b) go(b.dataset.v); };
   function seg(k, opts, val) { return '<div class="seg" data-k="' + k + '">' + opts.map(function (o) { return '<button data-o="' + o[0] + '" class="' + (String(o[0]) === String(val) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
   var canLive = null; function liveOk() { if (canLive === null) canLive = !!(window.Living && Living.ok()); return canLive; }
-  function face(t, c) { return 'img/p' + t + (c > 0 ? 'w' : 'b') + '.webp'; }
-  function por(t, c) { return '<img class="por" src="' + face(t, c) + '" alt="">'; }
-  function title(g) { return g.mode === 'ai' ? LV[g.level][0] + 'ga qarshi' : 'Ikki kishilik o‘yin'; }
+  function face(t, c, k) { return 'img/' + (k && k !== 'firuza' ? k + '-' : '') + 'p' + t + (c > 0 ? 'w' : 'b') + '.webp'; }
+  function skinOf(g) { return function (c) { return c === (g.mode === '2p' ? 1 : g.me) ? S.set.skin : 'firuza'; }; }
+  function por(t, c, k) { return '<img class="por" src="' + face(t, c, k) + '" alt="">'; }
+  function title(g) { return g.story != null ? (g.story + 1) + '-bob. ' + STORY[g.story].name : g.mode === 'ai' ? LV[g.level][0] + 'ga qarshi' : 'Ikki kishilik o‘yin'; }
 
   function home() {
     var L = S.last, c = S.cur;
-    app.innerHTML = '<div class="hero"><img src="img/hero.webp" alt=""><h1>ChessNeo</h1></div><div class="page hp">' +
+    app.innerHTML = '<div class="hero"><img src="img/hero.webp" alt=""><h1>ChessNeo</h1><button class="ib gear" id="gear" aria-label="Sozlamalar">' + ART.icon('set') + '</button></div><div class="page hp">' + (!S.games.length && !Object.keys(S.less).length && liveOk() ? '<button class="tip" id="tip">' + por(1, 1) + '<div><b>Shaxmatni endi o‘rganyapsizmi?</b><p>Botir va do‘stlari 10 ta qisqa darsda o‘rgatadi.</p></div>' + ART.icon('next') + '</button>' : '') +
       (c ? '<button class="resume" id="res"><div class="mini"><div id="mb"></div></div><div><h2>Davom ettirish</h2><p>' + title(c) + ', ' + (Math.floor(c.moves.length / 2) + 1) + '-yurish</p></div>' + ART.icon('next') + '</button>' : '') +
       (liveOk() ? seg('live', [[1, 'Tirik'], [0, 'Klassik']], L.live) : '') +
       seg('mode', [['ai', 'Kompyuterga qarshi'], ['2p', 'Ikki kishi']], L.mode) +
@@ -163,6 +165,7 @@
       '<button class="btn p" id="go">O‘yinni boshlash</button></div>';
     if (c) { new Board($('#mb'), { mini: true }).show(fenAt(c, c.moves.length), 0, c.mode === 'ai' && c.me < 0); $('#res').onclick = function () { G = c; play(); }; }
     app.onclick = function (e) { var b = e.target.closest('[data-o]'), k = b && b.closest('[data-k]'); if (!k || view !== 'home' || G) return; var n = k.dataset.k; L[n] = n === 'level' || n === 'tc' || n === 'live' ? +b.dataset.o : b.dataset.o; save(); var y = app.scrollTop; home(); app.scrollTop = y; };
+    $('#gear').onclick = function () { go('set'); }; if ($('#tip')) $('#tip').onclick = function () { go('learn'); };
     $('#go').onclick = function () { c ? sheet('<h2>Yangi o‘yin boshlansinmi?</h2><p>Tugallanmagan o‘yiningiz o‘chib ketadi.</p><button class="btn p" data-a="y">Yangi o‘yin</button><button class="btn" data-a="x">Bekor qilish</button>', { y: start }) : start(); };
   }
   function start() {
@@ -176,10 +179,10 @@
   /* ---------- O‘yin ---------- */
   function ms(t) { t = Math.max(0, t); var s = Math.ceil(t / 1000); return t < 10000 ? (t / 1000).toFixed(1) : Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function capt(g, n, col) {
-    fenAt(g, n); var full = [0, 8, 2, 2, 2, 1], V = [0, 1, 3, 3, 5, 9], cnt = {}, d = 0, h = '', s, p;
+    C.load(g.start); var ini = {}; for (var z = 0; z < 120; z++) if (!(z & 136) && C.board[z]) ini[C.board[z]] = (ini[C.board[z]] || 0) + 1; fenAt(g, n); var V = [0, 1, 3, 3, 5, 9], cnt = {}, d = 0, h = '', s, p;
     for (s = 0; s < 120; s++) if (!(s & 136) && (p = C.board[s])) { cnt[p] = (cnt[p] || 0) + 1; if (Math.abs(p) < 6) d += Math.sign(p) * V[Math.abs(p)]; }
-    for (p = 1; p < 6; p++) for (s = cnt[-col * p] || 0; s < full[p]; s++) h += ART.piece(-col * p);
-    d *= col; return h + (d > 0 ? '<span>+' + d + '</span>' : '');
+    for (p = 1; p < 6; p++) for (s = cnt[-col * p] || 0; s < (ini[-col * p] || 0); s++) h += ART.piece(-col * p);
+    d *= col; if (g.start !== C.START) return h; return h + (d > 0 ? '<span>+' + d + '</span>' : '');
   }
   function listHtml(g, n, mark) { return g.sans.map(function (s, i) { return (i % 2 ? '' : '<i>' + (i / 2 + 1) + '.</i>') + '<button data-n="' + (i + 1) + '" class="' + (n === i + 1 ? 'on ' : '') + (mark && mark[i] || '') + '">' + s + '</button>'; }).join('') || '<i>Hali yurish qilinmagan</i>'; }
   function seeCur() { var o = $('.mv .on'), m = $('.mv'); if (o) m.scrollLeft = o.offsetLeft - m.clientWidth / 2 + 20; }
@@ -187,18 +190,18 @@
   function play() {
     var g = G, ply = g.moves.length, flip = g.mode === 'ai' && g.me < 0, bd, think = false, t0 = 0, tok = 0, live = g.live && liveOk();
     view = 'game'; nav.hidden = true; S.cur = g; save();
-    var names = function (c) { return g.mode === 'ai' ? (c === g.me ? 'Siz' : LV[g.level][0]) : c > 0 ? 'Oq' : 'Qora'; };
+    var names = function (c) { return g.mode === 'ai' ? (c === g.me ? 'Siz' : g.story != null ? STORY[g.story].foe[0] : LV[g.level][0]) : c > 0 ? 'Oq' : 'Qora'; };
     app.innerHTML = '<div class="game"><div class="top"><button class="ib" id="bk" aria-label="Orqaga">' + ART.icon('back') + '</button><h2>' + title(g) + '</h2><button class="ib" id="fl" aria-label="Taxtani aylantirish">' + ART.icon('flip') + '</button></div><div class="mid' + (live ? ' lv3' : '') + '"><div class="pl" id="pt"></div><div id="bd"></div><div class="pl" id="pb"></div><div class="mv" id="mv"></div></div><div class="bar">' +
       (g.mode === 'ai' ? '<button id="hi">' + ART.icon('hint') + 'Maslahat</button>' : '') + '<button id="un">' + ART.icon('undo') + 'Qaytarish</button><button id="pv">' + ART.icon('back') + 'Oldingi</button><button id="nx">' + ART.icon('next') + 'Keyingi</button><button id="fg">' + ART.icon('flag') + 'Tugatish</button></div></div>';
     var opt = {
       legal: function () { if (g.res || ply !== g.moves.length || think) return []; fenAt(g, ply); return g.mode === 'ai' && C.turn !== g.me ? [] : C.legal(); },
       onMove: function (m) { move(m); },
-      promo: promo, sound: function () { return S.set.sound; }, talk: function () { return S.set.talk; }, dots: function () { return S.set.dots; }, fx: function () { return S.set.fx; }, face: face,
+      promo: promo, sound: function () { return S.set.sound; }, talk: function () { return S.set.talk; }, dots: function () { return S.set.dots; }, fx: function () { return S.set.fx; }, skin: skinOf(g), face: function (t, c) { return face(t, c, skinOf(g)(c)); }, phase: g.story != null ? STORY[g.story].phase : null,
       lost: function () { canLive = false; g.live = 0; if (G === g && view === 'game') play(); }
     };
     bd = live ? new Living($('#bd'), opt) : new Board($('#bd'), opt); if (live) window.CNL = bd;
     function turn() { return g.moves.length % 2 ? -1 : 1; }
-    function bar(el, c) { el.classList.toggle('act', !g.res && turn() === c); el.innerHTML = por(g.mode === 'ai' && c !== g.me ? LV[g.level][1] : 6, c) + '<div class="n"><b>' + names(c) + '</b><div class="cap">' + (think && c !== g.me ? '<span class="th3">O‘ylayapti</span>' : capt(g, ply, c)) + '</div></div>' + (g.tc ? '<div class="clk" data-c="' + (c > 0 ? 0 : 1) + '"></div>' : ''); }
+    function bar(el, c) { el.classList.toggle('act', !g.res && turn() === c); el.innerHTML = por(g.story != null && c !== g.me ? STORY[g.story].foe[1] : g.mode === 'ai' && c !== g.me ? LV[g.level][1] : 6, c, skinOf(g)(c)) + '<div class="n"><b>' + names(c) + '</b><div class="cap">' + (think && c !== g.me ? '<span class="th3">O‘ylayapti</span>' : capt(g, ply, c)) + '</div></div>' + (g.tc ? '<div class="clk" data-c="' + (c > 0 ? 0 : 1) + '"></div>' : ''); }
     function clocks() { if (g.tc) app.querySelectorAll('.clk').forEach(function (e) { var i = +e.dataset.c, on = !g.res && (turn() > 0 ? 0 : 1) === i; e.textContent = ms(g.clk[i]); e.className = 'clk' + (on ? ' on' : '') + (on && g.clk[i] < 20000 ? ' low' : ''); }); }
     var drawn = '';
     function draw() {
@@ -213,6 +216,7 @@
       g.moves.push(C.uci(m)); g.sans.push(s); C.make(m); var st = C.status();
       if (g.tc) { g.clk[i] += g.inc; } t0 = Date.now(); ply = g.moves.length; tok++;
       if (!(live && S.set.fx && s.indexOf('x') > 0)) snd(/[+#]/.test(s) ? 'check' : s.indexOf('x') > 0 ? 'cap' : 'move'); draw(); save();
+      if (g.story != null) { var Q = STORY[g.story], mine = Math.ceil(g.moves.length / 2); if (Q.go === 'promote' && /=/.test(s)) return finish('goal', -turn()); if (Q.go === 'survive' && !st && turn() !== g.me && mine >= Q.n + 1) return finish('goal', g.me); if (Q.go === 'survive' && $('.goal')) goalText(); }
       if (st) return finish(st, st === 'mate' ? -turn() : 0);
       ai();
     }
@@ -224,22 +228,25 @@
     function finish(why, win) {
       g.res = { why: why, win: win }; think = false; tok++; clearInterval(timer); kill(); S.cur = null;
       var w = g.mode === 'ai' ? (win === 0 ? 'D' : win === g.me ? 'W' : 'L') : 'N';
-      if (g.mode === 'ai') { var t = S.stats[g.level] = S.stats[g.level] || { W: 0, D: 0, L: 0 }; t[w]++; }
+      if (g.mode === 'ai' && g.story == null) { if (w === 'W') g.coin = earn((g.level + 1) * 10); var t = S.stats[g.level] = S.stats[g.level] || { W: 0, D: 0, L: 0 }; t[w]++; }
       g.w = w; if (g.moves.length) S.games.unshift(g); S.games.length = Math.min(S.games.length, 30); save(); draw(); if (!live || !S.set.fx || why !== 'mate') snd(w === 'L' ? 'bad' : 'end');
       var h = win === 0 ? 'Durang' : g.mode === '2p' ? (win > 0 ? 'Oqlar yutdi' : 'Qoralar yutdi') : w === 'W' ? 'Siz yutdingiz!' : LV[g.level][0] + ' yutdi';
-      setTimeout(function end() { if (G !== g) return; if (live && bd.busy()) return setTimeout(end, 250); sheet('<h1>' + h + '</h1><p>' + WHY[why] + '. ' + g.moves.length + ' ta yarim yurish.</p>' + (g.moves.length ? '<button class="btn p" data-a="an">O‘yinni tahlil qilish</button>' : '') + (live && g.moves.length ? '<button class="btn" data-a="so">Donalar solnomasi</button>' : '') + '<button class="btn" data-a="ag">' + ART.icon('again') + 'Yana o‘ynash</button><button class="btn" data-a="ho">Bosh sahifa</button>', { so: function () { saga(g, end); }, an: function () { leave = null; review(g); }, ag: function () { if (g.mode === 'ai') { S.last.level = g.level; } start(); }, ho: function () { G = null; go('home'); } }); }, live ? 1600 : 450);
+      if (g.story != null) return setTimeout(function end2() { if (G !== g) return; if (live && bd.busy()) return setTimeout(end2, 250); storyEnd(g, w === 'W'); }, live ? 1600 : 450);
+      setTimeout(function end() { if (G !== g) return; if (live && bd.busy()) return setTimeout(end, 250); sheet('<h1>' + h + '</h1><p>' + WHY[why] + '. ' + g.moves.length + ' ta yarim yurish.</p>' + (g.coin ? '<div class="cn">' + ART.icon('coin') + '+' + g.coin + ' tanga</div>' : '') + (g.moves.length ? '<button class="btn p" data-a="an">O‘yinni tahlil qilish</button>' : '') + (live && g.moves.length ? '<button class="btn" data-a="so">Donalar solnomasi</button>' : '') + '<button class="btn" data-a="ag">' + ART.icon('again') + 'Yana o‘ynash</button><button class="btn" data-a="ho">Bosh sahifa</button>', { so: function () { saga(g, end); }, an: function () { leave = null; review(g); }, ag: function () { if (g.mode === 'ai') { S.last.level = g.level; } start(); }, ho: function () { G = null; go('home'); } }); }, live ? 1600 : 450);
     }
     $('#fl').onclick = function () { flip = !flip; draw(); };
     $('#bk').onclick = back;
     $('#pv').onclick = function () { ply--; draw(); }; $('#nx').onclick = function () { ply++; draw(); };
     $('#mv').onclick = function (e) { var b = e.target.closest('[data-n]'); if (b) { ply = +b.dataset.n; draw(); } };
-    $('#un').onclick = function () { var n = g.mode === 'ai' && turn() === g.me ? 2 : 1; g.moves.splice(-n); g.sans.splice(-n); ply = g.moves.length; tok++; draw(); save(); };
-    if ($('#hi')) $('#hi').onclick = function () { var k = tok; $('#hi').disabled = true; ask({ start: g.start, moves: g.moves, ms: 900 }).then(function (r) { if (k === tok && ply === g.moves.length && G === g) { bd.arrow(r.u); $('#hi').disabled = false; } }); };
+    $('#un').onclick = function () { g.help = 1; var n = g.mode === 'ai' && turn() === g.me ? 2 : 1; g.moves.splice(-n); g.sans.splice(-n); ply = g.moves.length; tok++; draw(); save(); };
+    if ($('#hi')) $('#hi').onclick = function () { var k = tok; g.help = 1; $('#hi').disabled = true; ask({ start: g.start, moves: g.moves, ms: 900 }).then(function (r) { if (k === tok && ply === g.moves.length && G === g) { bd.arrow(r.u); $('#hi').disabled = false; } }); };
     $('#fg').onclick = function () {
       if (g.res) { G = null; return go('home'); }
       g.mode === 'ai' ? sheet('<h2>Taslim bo‘lasizmi?</h2><p>O‘yin mag‘lubiyat deb yoziladi. Orqaga qaytsangiz, o‘yin saqlanib qoladi.</p><button class="btn d" data-a="r">Taslim bo‘lish</button><button class="btn" data-a="x">O‘yinni davom ettirish</button>', { r: function () { finish('resign', -g.me); } })
         : sheet('<h2>O‘yinni tugatish</h2><button class="btn" data-a="d">Durangga kelishish</button><button class="btn d" data-a="r">' + (turn() > 0 ? 'Oqlar' : 'Qoralar') + ' taslim bo‘ladi</button><button class="btn" data-a="x">O‘yinni davom ettirish</button>', { d: function () { finish('agree', 0); }, r: function () { finish('resign', -turn()); } });
     };
+    function goalText() { var Q = STORY[g.story]; $('.goal').textContent = Q.goal + (Q.go === 'survive' ? ' Qoldi: ' + Math.max(0, Q.n - Math.floor(g.moves.length / 2)) + '.' : ''); }
+    if (g.story != null) { var ge = document.createElement('div'); ge.className = 'goal'; $('.top').after(ge); goalText(); }
     draw(); t0 = Date.now(); clearInterval(timer);
     if (g.tc) timer = setInterval(function () {
       var n = Date.now(), d = n - t0; t0 = n; if (document.hidden || g.res || d > 2000 || (live && bd.busy())) return;
@@ -253,7 +260,7 @@
   /* ---------- Solnoma ---------- */
   function saga(g, done) {
     var c = Living.chronicle(g, g.mode === 'ai' ? g.me : 0);
-    sheet('<h1>Donalar solnomasi</h1><div class="sg">' + c.top.map(function (t) { return '<div class="tp"><p>' + t[0] + '</p><b>' + t[1] + '</b><span>' + t[2] + '</span></div>'; }).join('') + c.rows.map(function (r) { return '<div class="rw">' + por(r.type, r.col) + '<div><b>' + r.name + '</b> <span>' + r.role + '</span><p>' + r.text + '</p></div><span>' + r.nums + '</span></div>'; }).join('') + '</div><button class="btn" data-a="x">Yopish</button>', {}, done);
+    sheet('<h1>Donalar solnomasi</h1><div class="sg">' + c.top.map(function (t) { return '<div class="tp"><p>' + t[0] + '</p><b>' + t[1] + '</b><span>' + t[2] + '</span></div>'; }).join('') + c.rows.map(function (r) { return '<div class="rw">' + por(r.type, r.col, skinOf(g)(r.col)) + '<div><b>' + r.name + '</b> <span>' + r.role + '</span><p>' + r.text + '</p></div><span>' + r.nums + '</span></div>'; }).join('') + '</div><button class="btn" data-a="x">Yopish</button>', {}, done);
   }
 
   /* ---------- Tahlil ---------- */
@@ -316,7 +323,7 @@
         bd.show(C.fen(), m, me < 0); busy = true;
         if (!good) { snd('bad'); note('Bu yurish motga olib bormaydi. Yana urinib ko‘ring.', 'bad'); return setTimeout(function () { if (!live) return; busy = false; bd.show(fen, last, me < 0); }, 850); }
         fen = C.fen(); C.load(fen);
-        if (end) { snd('ok'); note(help ? 'Mot! Endi yordamsiz ham yechib ko‘ring.' : 'Mot! Masala yechildi.', 'ok'); if (!help) { S.solved[ix] = 1; save(); } return; }
+        if (end) { snd('ok'); note(help ? 'Mot! Endi yordamsiz ham yechib ko‘ring.' : 'Mot! Masala yechildi.', 'ok'); if (!help) { if (!S.solved[ix]) toast('+' + earn(5) + ' tanga'); S.solved[ix] = 1; save(); } return; }
         snd('move'); note('To‘g‘ri. Davom eting.', 'ok'); k++;
         setTimeout(function () { if (!live) return; C.load(fen); last = C.parse(line[k]); C.make(last); fen = C.fen(); k++; busy = false; bd.show(fen, last, me < 0); snd('move'); }, 600);
       }
@@ -336,32 +343,131 @@
   /* ---------- Sozlamalar ---------- */
   function setts() {
     var s = S.set, sw = function (k, t) { return '<button class="row" role="switch" aria-checked="' + s[k] + '" data-s="' + k + '">' + t + '<span class="sw"></span></button>'; };
-    app.innerHTML = '<div class="page"><h1>Sozlamalar</h1><div class="f"><h2>Taxta</h2><div class="th">' + [['firuza', 'Firuza'], ['anor', 'Anor'], ['lojuvard', 'Lojuvard']].map(function (b) { return '<button data-t="' + b[0] + '" class="' + (s.board === b[0] ? 'on' : '') + '"><div class="bd s" data-b="' + b[0] + '"></div>' + b[1] + '</button>'; }).join('') + '</div></div>' + (liveOk() ? '<div class="f"><h2>Jang sahnalari</h2>' + seg('fx', [[2, 'To‘liq'], [1, 'Qisqa'], [0, 'O‘chiq']], s.fx) + '<button class="btn" id="gal">' + ART.icon('play') + 'Sahnalarni ko‘rish</button></div>' : '') + '<div>' + sw('talk', 'Donalar gapirsin va ogohlantirsin') + sw('sound', 'Ovoz') + sw('vib', 'Tebranish') + sw('dots', 'Mumkin bo‘lgan yurishlar') + sw('coord', 'Koordinatalar') + '</div><button class="btn d" id="clr">Natijalarni o‘chirish</button><p>ChessNeo 3.0. Internetsiz ishlaydi, ma’lumotlaringiz faqat shu telefonda saqlanadi.</p></div>';
+    app.innerHTML = '<div class="page"><h1>Sozlamalar</h1><div class="f"><h2>Taxta</h2><div class="th">' + BOARDS.filter(function (b) { return S.own['b-' + b[0]]; }).map(function (b) { return '<button data-t="' + b[0] + '" class="' + (s.board === b[0] ? 'on' : '') + '"><div class="bd s" data-b="' + b[0] + '"></div>' + b[1] + '</button>'; }).join('') + '</div></div>' + (liveOk() ? '<div class="f"><h2>Jang sahnalari</h2>' + seg('fx', [[2, 'To‘liq'], [1, 'Qisqa'], [0, 'O‘chiq']], s.fx) + '<button class="btn" id="gal">' + ART.icon('play') + 'Sahnalarni ko‘rish</button></div>' : '') + '<div>' + sw('talk', 'Donalar gapirsin va ogohlantirsin') + sw('sound', 'Ovoz') + sw('vib', 'Tebranish') + sw('dots', 'Mumkin bo‘lgan yurishlar') + sw('coord', 'Koordinatalar') + '</div><button class="btn d" id="clr">Natijalarni o‘chirish</button><p>ChessNeo 4.0. Internetsiz ishlaydi, ma’lumotlaringiz faqat shu telefonda saqlanadi.</p></div>';
     app.onclick = function (e) { if (view !== 'set') return; var a = e.target.closest('[data-s]'), t = e.target.closest('[data-t]'), f = e.target.closest('[data-k=fx] [data-o]'); if (f) { s.fx = +f.dataset.o; save(); var y = app.scrollTop; setts(); app.scrollTop = y; } if (a) { var k = a.dataset.s; s[k] = !s[k]; a.setAttribute('aria-checked', s[k]); save(); if (s[k] && (k === 'sound' || k === 'vib')) snd('move'); } if (t) { s.board = t.dataset.t; theme(); save(); setts(); } };
     if ($('#gal')) $('#gal').onclick = gallery;
-    $('#clr').onclick = function () { sheet('<h2>Natijalar o‘chirilsinmi?</h2><p>O‘yinlar tarixi, statistika va yechilgan masalalar o‘chadi. Buni qaytarib bo‘lmaydi.</p><button class="btn d" data-a="y">O‘chirish</button><button class="btn" data-a="x">Bekor qilish</button>', { y: function () { S.stats = {}; S.games = []; S.solved = {}; save(); } }); };
+    $('#clr').onclick = function () { sheet('<h2>Natijalar o‘chirilsinmi?</h2><p>O‘yinlar tarixi, statistika va yechilgan masalalar o‘chadi. Tangalar, liboslar va hikoya qoladi. Buni qaytarib bo‘lmaydi.</p><button class="btn d" data-a="y">O‘chirish</button><button class="btn" data-a="x">Bekor qilish</button>', { y: function () { S.stats = {}; S.games = []; S.solved = {}; save(); } }); };
   }
   /* ---------- Jang sahnalari galereyasi ---------- */
   var SC = [[1, 'Piyoda', 'Yulduzga aylanish'], [2, 'Ot', 'Shamolga aylanish'], [3, 'Fil', 'Zilzila va billur'], [4, 'Rux', 'Bir zarbda qulash'], [5, 'Farzin', 'Girih sehri'], [6, 'Shoh', 'Tojning qulashi']];
+  var AT = [[1, 'Piyoda', 'Uch zarba'], [2, 'Ot', 'Osmondan sakrash'], [3, 'Fil', 'Bo‘ron hamlasi'], [4, 'Rux', 'Nur to‘plari'], [5, 'Farzin', 'Oltin yomg‘ir'], [6, 'Shoh', 'Hukmdor zarbasi']], AF = ['', ['3P4/8/PP6/6K1', 'd4e5'], ['8/5N2/PP6/6K1', 'f3e5'], ['8/8/PP5B/6K1', 'h2e5'], ['8/8/PP2R3/6K1', 'e2e5'], ['8/8/PP6/4Q1K1', 'e1e5'], ['4K3/8/PP6/8', 'e4e5']];
   function gallery() {
-    view = 'gal'; nav.hidden = true; var cur = 0, n = 0, bd, gm;
-    app.innerHTML = '<div class="game"><div class="top"><button class="ib" id="bk" aria-label="Orqaga">' + ART.icon('back') + '</button><h2>Jang sahnalari</h2></div><div class="mid lv3"><div id="bd"></div></div><div class="gs">' + SC.map(function (x) { return '<button data-d="' + x[0] + '">' + por(x[0], -1) + '<span><b>' + x[1] + '</b><i>' + x[2] + '</i></span></button>'; }).join('') + '</div></div>';
-    bd = new Living($('#bd'), { sound: function () { return S.set.sound; }, talk: function () { return false; }, dots: function () { return false; }, fx: function () { return 2; }, face: face, lost: function () { go('set'); } }); window.CNL = bd;
+    view = 'gal'; nav.hidden = true; var atk = false, cur = 0, n = 0, bd, gm;
+    app.innerHTML = '<div class="game"><div class="top"><button class="ib" id="bk" aria-label="Orqaga">' + ART.icon('back') + '</button><h2>Jang sahnalari</h2></div><div class="mid lv3"><div id="bd"></div></div><div class="gt">' + seg('gm', [[0, 'Halok bo‘lish'], [1, 'Hujum']], 0) + '</div><div class="gs"></div></div>';
+    function list() { $('.gs').innerHTML = (atk ? AT : SC).map(function (x) { return '<button data-d="' + x[0] + '">' + por(x[0], atk ? 1 : -1, atk ? S.set.skin : '') + '<span><b>' + x[1] + '</b><i>' + x[2] + '</i></span></button>'; }).join(''); } list();
+    bd = new Living($('#bd'), { sound: function () { return S.set.sound; }, talk: function () { return false; }, dots: function () { return false; }, fx: function () { return 2; }, skin: function (c) { return c > 0 ? S.set.skin : 'firuza'; }, face: function (t, c) { return face(t, c, c > 0 ? S.set.skin : ''); }, lost: function () { go('set'); } }); window.CNL = bd;
     function run(t) {
       cur = t; app.querySelectorAll('[data-d]').forEach(function (b) { b.className = +b.dataset.d === t ? 'on' : ''; });
-      gm = t === 6 ? { start: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', moves: ['d1d8'] } : { start: '6k1/pp3p2/8/4' + ' pnbrq'[t] + '3/8/5N2/PP3P2/6K1 w - - 0 1', moves: ['f3e5'] };
+      gm = atk ? { start: '6k1/pp3p2/8/4p3/' + AF[t][0] + ' w - - 0 1', moves: [AF[t][1]] } : t === 6 ? { start: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', moves: ['d1d8'] } : { start: '6k1/pp3p2/8/4' + ' pnbrq'[t] + '3/8/5N2/PP3P2/6K1 w - - 0 1', moves: ['f3e5'] };
       bd.sync(gm, 0, false); var k = ++n; setTimeout(function () { if (view === 'gal' && k === n) bd.sync(gm, 1, false); }, 500);
     }
-    $('#bk').onclick = back; $('.gs').onclick = function (e) { var b = e.target.closest('[data-d]'); if (b) run(+b.dataset.d); }; run(1);
+    $('#bk').onclick = back; $('.gs').onclick = function (e) { var b = e.target.closest('[data-d]'); if (b) run(+b.dataset.d); }; $('.gt').onclick = function (e) { var b = e.target.closest('[data-o]'); if (!b) return; atk = b.dataset.o === '1'; $('.gt').innerHTML = seg('gm', [[0, 'Halok bo‘lish'], [1, 'Hujum']], atk ? 1 : 0); list(); run(1); }; run(1);
   }
   function theme() { document.documentElement.dataset.b = S.set.board; }
+
+  /* ---------- Tanga ---------- */
+  function earn(n) { S.coins += n; save(); return n; }
+  function toast(t) { var e = document.createElement('div'); e.className = 'tst'; e.innerHTML = ART.icon('coin') + t; document.body.appendChild(e); setTimeout(function () { e.remove(); }, 2100); }
+  function purse() { return '<span class="pur">' + ART.icon('coin') + S.coins + '</span>'; }
+  function stars(n) { var h = ''; for (var i = 0; i < 3; i++) h += '<svg viewBox="0 0 24 24" class="' + (i < n ? 'f' : '') + '"><path d="' + ART.star(12, 12, 10.5) + '"/></svg>'; return '<span class="str" role="img" aria-label="' + n + ' yulduz">' + h + '</span>'; }
+  function need3d() { app.innerHTML = '<div class="page"><h1>Bu bo‘lim 3D talab qiladi</h1><p>Telefoningizda 3D grafika ishlamadi. O‘yin va masalalar klassik ko‘rinishda ishlayveradi.</p></div>'; }
+
+  /* ---------- Suhbat ---------- */
+  function talk(L, done) {
+    view = 'talk'; nav.hidden = true; var i = 0;
+    app.innerHTML = '<div class="vn"><button class="skip">O‘tkazib yuborish</button><div class="who"></div><div class="say"><b></b><p></p>' + ART.icon('next') + '</div></div>';
+    function show() { var l = L[i], c = l[1][0] === 'w' ? 1 : -1; $('.who').innerHTML = '<img class="' + (c > 0 ? 'l' : 'r') + '" src="' + face(+l[1][1], c, c > 0 ? S.set.skin : '') + '" alt="">'; $('.say').className = 'say ' + (c > 0 ? 'l' : 'r'); $('.say b').textContent = l[0]; $('.say p').textContent = l[2]; }
+    function end() { if (view === 'talk') done(); }
+    $('.vn').onclick = function (e) { if (e.target.closest('.skip')) return end(); if (++i < L.length) show(); else end(); }; show();
+  }
+
+  /* ---------- Hikoya ---------- */
+  function story() {
+    var n = STORY.findIndex(function (_, i) { return !S.story[i]; }); if (n < 0) n = STORY.length; var tot = STORY.reduce(function (a, _, i) { return a + (S.story[i] || 0); }, 0);
+    app.innerHTML = '<div class="page"><div class="hd"><h1>So‘ngan chiroqlar</h1>' + purse() + '</div><p>Oltmish To‘rt Hovlining sakkiz chirog‘i o‘chdi. Piyoda Botir ularni qayta yoqishga otlandi.</p><div class="map">' + STORY.map(function (q, i) { var st = S.story[i], lock = i > n; return '<button data-q="' + i + '" class="' + (st ? 'dn' : lock ? 'lk' : 'nw') + '"' + (lock ? ' disabled' : '') + '><i class="lan"></i>' + por(q.foe[1], -1) + '<div><b>' + (i + 1) + '. ' + q.name + '</b><span>' + (lock ? 'Avvalgi bobni tugating' : st ? stars(st) : q.goal) + '</span></div>' + ART.icon(lock ? 'lock' : 'next') + '</button>'; }).join('') + '</div><p>Yig‘ilgan yulduzlar: ' + tot + ' / ' + STORY.length * 3 + '</p></div>';
+    app.onclick = function (e) { var b = e.target.closest('[data-q]'); if (b && view === 'story') chapter(+b.dataset.q); };
+  }
+  function chapter(i) { var q = STORY[i]; if (S.cur && S.cur.story === i) { G = S.cur; return play(); } talk(q.a, function () { S.cur && S.cur.moves.length ? sheet('<h2>Bobni boshlaysizmi?</h2><p>Tugallanmagan o‘yiningiz o‘chib ketadi.</p><button class="btn p" data-a="y">Bobni boshlash</button><button class="btn" data-a="x">Orqaga</button>', { y: function () { fight(i); } }, function () { go('story'); }) : fight(i); }); }
+  function fight(i) {
+    var q = STORY[i];
+    if (q.go === 'puzzle') { if (!liveOk()) return go('puz'); var P = PUZZLES.filter(function (p) { return p[0] === q.mate && p[1].indexOf(' w ') > 0; }).slice(4, 4 + q.n); return task({ name: q.name, back: 'story', phase: q.phase, steps: P.map(function (p, k) { return { fen: p[1], line: p[2].split(' '), text: (k + 1) + '-jumboq. Oqlar yuradi va ikki yurishda mot qiladi.' }; }), done: function (r) { reward(i, r.help ? 1 : r.miss ? 2 : 3); } }); }
+    G = { live: liveOk() ? 1 : 0, story: i, mode: 'ai', level: q.level, me: 1, start: q.fen, moves: [], sans: [], tc: 0, clk: [0, 0], inc: 0, date: Date.now() }; play();
+  }
+  function storyEnd(g, win) {
+    var i = g.story, q = STORY[i]; if (win) { var n = 1 + (g.help ? 0 : 1); fenAt(g, g.moves.length); var queen = Array.prototype.indexOf.call(C.board, 5) >= 0; if (q.go === 'survive' ? queen : g.moves.length / 2 <= q.par) n++; G = null; return reward(i, n); }
+    sheet('<h1>' + q.foe[0] + ' bu safar kuchli keldi</h1><p>' + (g.res.win === 0 ? 'Durang chiqdi, chiroq hali yonmadi.' : g.res.why === 'goal' ? 'Raqib piyodasi birinchi yetib bordi.' : WHY[g.res.why] + '.') + ' Maslahat va qaytarishdan bemalol foydalaning.</p><button class="btn p" data-a="r">Qayta urinish</button><button class="btn" data-a="m">Xaritaga qaytish</button>', { r: function () { fight(i); }, m: function () { G = null; go('story'); } });
+  }
+  function reward(i, n) {
+    var q = STORY[i], old = S.story[i] || 0, c = Math.max(0, n - old) * 20 + (old ? 0 : 20); S.story[i] = Math.max(old, n); if (c) earn(c); save();
+    talk(q.b, function () { snd('ok'); var last = i === STORY.length - 1; view = 'won'; app.innerHTML = '<div class="won"><i class="lan"></i><h1>' + (last ? 'Hovli yorishdi!' : (i + 1) + '-chiroq yondi') + '</h1>' + stars(n) + '<p>' + (n < 3 ? (n === 1 ? 'Yordamsiz yutsangiz, ikkinchi yulduz ham sizniki.' : q.go === 'survive' ? 'Uchinchi yulduz uchun farzinni saqlab qoling.' : q.go === 'puzzle' ? 'Uchinchi yulduz uchun xatosiz yeching.' : 'Uchinchi yulduz uchun ' + q.par + ' yurishdan oshirmang.') : 'Mukammal!') + '</p>' + (c ? '<div class="cn">' + ART.icon('coin') + '+' + c + ' tanga</div>' : '') + '<button class="btn p" id="nx">' + (last ? 'Xaritaga qaytish' : 'Keyingi bob') + '</button>' + (last ? '' : '<button class="btn" id="mp">Xarita</button>') + '</div>'; $('#nx').onclick = function () { last ? go('story') : chapter(i + 1); }; if ($('#mp')) $('#mp').onclick = function () { go('story'); }; });
+  }
+
+  /* ---------- Topshiriq sahnasi: darslar va jumboqlar ---------- */
+  function task(o) {
+    if (leave) { leave(); leave = null; } clearInterval(timer); kill(); view = 'task'; nav.hidden = true; from = o.back; var k = 0, bd, g, st, left, li, lock = true, alive = true, res = { help: 0, miss: 0 }, me = 1, run = 0;
+    app.innerHTML = '<div class="game"><div class="top"><button class="ib" id="bk" aria-label="Orqaga">' + ART.icon('back') + '</button><h2>' + o.name + '</h2><div class="dots">' + o.steps.map(function () { return '<i></i>'; }).join('') + '</div></div><div class="mid lv3"><div id="bd"></div><div class="les" aria-live="polite"></div></div><div class="bar"><button id="rs">' + ART.icon('again') + 'Boshidan</button><button id="hp">' + ART.icon('hint') + 'Yordam</button></div></div>';
+    function when(f) { var r = run; (function w() { if (!alive || r !== run) return; if (bd.busy()) return setTimeout(w, 120); f(); })(); }
+    function wait(ms, f) { var r = run; setTimeout(function () { if (alive && r === run) when(f); }, ms); }
+    function text(t, c) { $('.les').className = 'les ' + (c || ''); $('.les').textContent = t; }
+    function sync() { bd.sync(g, g.moves.length, me < 0); }
+    function push(u) { g.moves.push(u); lock = true; sync(); }
+    bd = new Living($('#bd'), { lesson: 1, phase: o.phase == null ? .22 : o.phase, sound: function () { return S.set.sound; }, talk: function () { return false; }, dots: function () { return true; }, fx: function () { return S.set.fx ? 1 : 0; }, promo: promo, skin: function (c) { return c === me ? S.set.skin : 'firuza'; }, face: face, lost: function () { canLive = false; go(o.back); },
+      legal: function () { if (lock) return []; fenAt(g, g.moves.length); if (C.turn !== me) return []; var l = C.legal(); return st.p ? l.filter(function (m) { return (m & 127) === cur; }) : l; }, onMove: did }); window.CNL = bd; var cur;
+    function load() {
+      run++; st = o.steps[k]; g = { start: st.fen, moves: [] }; C.load(st.fen); me = st.pre ? -C.turn : C.turn; left = (st.stars || []).slice(); li = 0; cur = st.p ? C.sq(st.p) : -1; lock = true; bd.hush(); sync(); bd.stars(left.map(C.sq)); text(st.text);
+      app.querySelectorAll('.dots i').forEach(function (d, i) { d.className = i < k ? 'd' : i === k ? 'n' : ''; });
+      if (st.pre) wait(900, function () { push(st.pre); wait(900, ready); }); else ready();
+    }
+    function ready() { lock = false; sync2(); if (st.say) { var s = st.p ? C.sq(st.p) : who(); bd.tell(s, st.say); } }
+    function sync2() { bd.sync(g, g.moves.length, me < 0, { again: 1 }); if (left.length) bd.stars(left.map(C.sq)); }
+    function who() { fenAt(g, g.moves.length); var t = st.go ? C.sq(st.go[0]) : -1; if (t >= 0) return t; for (var s = 0; s < 120; s++) if (!(s & 136) && C.board[s] * me > 0 && Math.abs(C.board[s]) !== 6) return s; return C.kingSq(me); }
+    function fail(t) { res.miss++; snd('bad'); text(t, 'bad'); wait(1100, function () { g.moves.pop(); lock = false; sync(); if (left.length) bd.stars(left.map(C.sq)); wait(900, function () { text(st.text); }); }); }
+    function win() { snd('ok'); text(k < o.steps.length - 1 ? 'Barakalla!' : 'Zo‘r! Hammasi bajarildi.', 'ok'); wait(st.mate || st.line ? 1500 : 1300, function () { if (++k < o.steps.length) load(); else { alive = false; o.done(res); } }); }
+    function did(m) {
+      fenAt(g, g.moves.length); var u = C.uci(m), risk = st.safe ? Living.danger(C, g, m) : 0; C.load(g.start); g.moves.forEach(function (x) { C.make(C.parse(x)); }); C.make(m); var chk = C.inCheck(), mate = C.status() === 'mate'; snd('move'); push(u);
+      if (st.stars) { cur = m >> 7 & 127; var nm = u.slice(2, 4), j = left.indexOf(nm); if (j >= 0) left.splice(j, 1); return wait(750, function () { bd.stars(left.map(C.sq)); if (!left.length) return win(); g.moves.push('0000'); lock = false; sync(); }); }
+      if (st.go) return st.go.indexOf(u) >= 0 ? wait(700, win) : wait(500, function () { fail('Bu yurish boshqa narsa. Topshiriqni yana o‘qib ko‘ring.'); });
+      if (st.safe) return risk ? wait(500, function () { fail('Bu yerda ham olib qo‘yishadi. Boshqa joy toping.'); }) : wait(700, win);
+      if (st.check) return chk ? wait(700, win) : wait(500, function () { fail('Hali shoh emas. Rux shohga to‘g‘ri qarasin.'); });
+      if (st.mate) return mate ? wait(900, win) : wait(500, function () { fail('Shoh hali qochib qutuladi. Yana urinib ko‘ring.'); });
+      if (st.line) { var end = li >= st.line.length - 1; if (end ? !mate : u !== st.line[li]) return wait(500, function () { fail('Bu yo‘l motga olib bormaydi.'); }); if (end) return wait(900, win); li += 2; text('To‘g‘ri. Davom eting.', 'ok'); wait(800, function () { push(st.line[li - 1]); wait(900, function () { lock = false; sync2(); }); }); }
+    }
+    $('#bk').onclick = back; $('#rs').onclick = load; $('#hp').onclick = function () {
+      if (lock) return; res.help = 1; fenAt(g, g.moves.length); var u = st.line ? st.line[li] : st.go ? st.go[0] : ''; if (!u) { var l = C.legal().filter(function (m) { return !st.p || (m & 127) === cur; }), f = l.find(function (m) { if (left.length) return C.name(m >> 7 & 127) === left[0]; if (st.safe) { var d = Living.danger(C, g, m); fenAt(g, g.moves.length); return !d; } C.make(m); var y = st.mate ? C.status() === 'mate' : C.inCheck(); C.undo(); return y; }) || (left.length && l.find(function (m) { var a = m >> 7 & 127, t = C.sq(left[0]); return Math.max(Math.abs((a & 7) - (t & 7)), Math.abs((a >> 4) - (t >> 4))) < Math.max(Math.abs((cur & 7) - (t & 7)), Math.abs((cur >> 4) - (t >> 4))); })); fenAt(g, g.moves.length); u = f ? C.uci(f) : ''; } if (u) bd.arrow(u); };
+    leave = function () { alive = false; }; load();
+  }
+
+  /* ---------- Maktab ---------- */
+  function learn() {
+    var d = LESSONS.filter(function (_, i) { return S.less[i]; }).length;
+    app.innerHTML = '<div class="page"><div class="hd"><h1>Maktab</h1>' + purse() + '</div><button class="resume" id="pz"><div class="pzi">' + ART.icon('puzzle') + '</div><div><h2>Mot masalalari</h2><p>' + Object.keys(S.solved).length + ' / ' + PUZZLES.length + ' yechildi</p></div>' + ART.icon('next') + '</button><div class="f"><div class="hd"><h2>Darslar</h2><span>' + d + ' / ' + LESSONS.length + '</span></div><div class="les2">' + LESSONS.map(function (l, i) { return '<button data-l="' + i + '" class="' + (S.less[i] ? 'dn' : '') + '">' + por(l.t, 1, S.set.skin) + '<b>' + l.name + '</b><span>' + (S.less[i] ? 'O‘tildi' : l.by + ' o‘rgatadi') + '</span></button>'; }).join('') + '</div></div></div>';
+    app.onclick = function (e) { if (view !== 'learn') return; if (e.target.closest('#pz')) return go('puz'); var b = e.target.closest('[data-l]'); if (b) lesson(+b.dataset.l); };
+  }
+  function lesson(i) {
+    if (!liveOk()) return need3d(); var L = LESSONS[i];
+    task({ name: L.name, back: 'learn', steps: L.steps, done: function () { var c = S.less[i] ? 0 : earn(10); S.less[i] = 1; save(); var nx = i + 1 < LESSONS.length; sheet('<h1>' + L.name + ' darsi tugadi</h1><p>' + L.by + ' sizdan mamnun.</p>' + (c ? '<div class="cn">' + ART.icon('coin') + '+' + c + ' tanga</div>' : '') + (nx ? '<button class="btn p" data-a="n">Keyingi dars: ' + LESSONS[i + 1].name + '</button>' : '<button class="btn p" data-a="g">Birinchi o‘yinni o‘ynash</button>') + '<button class="btn" data-a="b">Darslar ro‘yxati</button>', { n: function () { lesson(i + 1); }, g: function () { go('home'); }, b: function () { go('learn'); } }, function () { go('learn'); }); } });
+  }
+
+  /* ---------- To‘plam ---------- */
+  function shop() {
+    var item = function (kind, x, pic, sub) { var id = kind + '-' + x[0], own = S.own[id], on = (kind === 's' ? S.set.skin : S.set.board) === x[0]; return '<button data-i="' + id + '" class="' + (on ? 'on' : own ? '' : 'lk') + '">' + pic + '<b>' + x[1] + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '<em>' + (on ? 'Tanlangan' : own ? 'Tanlash' : ART.icon('coin') + x[2]) + '</em></button>'; };
+    app.innerHTML = '<div class="page"><div class="hd"><h1>To‘plam</h1>' + purse() + '</div><p>Tangalar g‘alaba, dars, masala va hikoya uchun beriladi. Pulga sotilmaydi.</p><div class="f"><h2>Liboslar</h2><div class="shp">' + SKIN.map(function (x) { return item('s', x, '<img src="img/trio-' + x[0] + '.webp" alt="">', x[3]); }).join('') + '</div></div><div class="f"><h2>Taxtalar</h2><div class="shp b3">' + BOARDS.map(function (x) { return item('b', x, '<div class="bd s" data-b="' + x[0] + '"></div>'); }).join('') + '</div></div></div>';
+    app.onclick = function (e) {
+      var b = e.target.closest('[data-i]'); if (!b || view !== 'shop') return; var id = b.dataset.i, k = id[0], n = id.slice(2), x = (k === 's' ? SKIN : BOARDS).find(function (q) { return q[0] === n; }), y = app.scrollTop;
+      function use() { S.set[k === 's' ? 'skin' : 'board'] = n; theme(); save(); snd('move'); shop(); app.scrollTop = y; }
+      if (S.own[id]) return use();
+      var pic = k === 's' ? '<img class="big3" src="img/trio-' + n + '.webp" alt="">' : '';
+      S.coins >= x[2] ? sheet(pic + '<h2>“' + x[1] + '” ochilsinmi?</h2><p>' + x[2] + ' tanga sarflanadi, sizda ' + S.coins + ' tanga bor.</p><button class="btn p" data-a="y">Ochish va tanlash</button><button class="btn" data-a="x">Bekor qilish</button>', { y: function () { S.coins -= x[2]; S.own[id] = 1; snd('ok'); use(); } }) : sheet(pic + '<h2>Yana ' + (x[2] - S.coins) + ' tanga kerak</h2><p>Hikoya bobi 80, dars 10, masala 5 tangagacha beradi. Kompyuterni yengsangiz, 10 dan 60 gacha.</p><button class="btn p" data-a="h">Hikoyaga o‘tish</button><button class="btn" data-a="x">Yopish</button>', { h: function () { go('story'); } });
+    };
+  }
 
   /* ---------- Orqaga ---------- */
   var from = 'home';
   function back() {
     if (!sheetEl.hidden) { closeSheet(true); return true; }
-    if (view === 'home') return false;
-    var to = view === 'solve' ? 'puz' : view === 'rev' ? from : view === 'gal' ? 'set' : 'home'; G = null; from = 'home'; go(to); return true;
+    if (view === 'home') return false; if (['story', 'learn', 'shop', 'stats', 'set'].indexOf(view) >= 0) { go('home'); return true; }
+    if (view === 'won') { go('story'); return true; } if (view === 'talk') { G = null; go('story'); return true; }
+    var to = view === 'solve' ? 'puz' : view === 'task' ? from : view === 'puz' ? 'learn' : view === 'game' && G && G.story != null ? 'story' : view === 'rev' ? from : view === 'gal' ? 'set' : 'home'; G = null; from = 'home'; go(to); return true;
   }
   window.onBack = back; window.CN = { S: S, get G() { return G; }, core: C };
   document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });

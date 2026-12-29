@@ -2,7 +2,7 @@
 
 Android uchun o‘zbekcha shaxmat ilovasi. Internetsiz ishlaydi, reklama va ro‘yxatdan o‘tish yo‘q.
 
-**Yuklab olish:** [dist/ChessNeo-3.0.apk](dist/ChessNeo-3.0.apk) (Android 7.0 va undan yuqori)
+**Yuklab olish:** [dist/ChessNeo-4.0.apk](dist/ChessNeo-4.0.apk) (Android 7.0 va undan yuqori)
 
 ## Tirik shaxmat
 
@@ -28,6 +28,13 @@ Haqiqiy shaxmat qoidalari, lekin 32 ta dona 32 ta qahramon: har birining nomi, k
 
 Fil haqiqiy fil, farzin esa sallali vazir. Barcha qahramonlar kod bilan yasalgan (`living/folk.mjs`), jang sahnalari `living/fx.mjs` da.
 
+## Hikoya, maktab va to‘plam
+
+- **Hikoya: “So‘ngan chiroqlar”.** 8 bob, qahramonlar suhbati va maxsus janglar: piyodalar poygasi, to‘rt ot, olti fil, qamal, jumboqlar. Har bobda 3 tagacha yulduz.
+- **Maktab.** Donalar 10 ta darsda o‘z yurishini, himoya, mot, rokirovka va yo‘l-yo‘lakay urishni o‘rgatadi.
+- **Hujum uslublari.** Piyoda: uch zarba. Ot: osmondan sakrash. Fil: bo‘ron hamlasi. Rux: nur to‘plari. Farzin: oltin yomg‘ir. Shoh: hukmdor zarbasi.
+- **To‘plam.** 6 libos va 6 taxta. Tangalar faqat o‘ynab topiladi.
+
 ## Imkoniyatlar
 
 - 6 darajali kompyuter raqib
@@ -43,6 +50,7 @@ Fil haqiqiy fil, farzin esa sallali vazir. Barcha qahramonlar kod bilan yasalgan
 |---|---|
 | `app/assets/engine.js` | Shaxmat qoidalari va dvigatel |
 | `app/assets/app.js` | Ekranlar va o‘yin mantiqi |
+| `app/assets/data.js` | Hikoya boblari, darslar va to‘plam |
 | `app/assets/art.js` | Donalar va belgilar (SVG) |
 | `app/assets/puzzles.js` | Masalalar, `tools/make-puzzles.js` yaratgan |
 | `living/` | Tirik rejim manbasi (three.js); natijasi `app/assets/living.js` |
@@ -55,6 +63,7 @@ Ubuntu 24.04 da:
 ```bash
 sudo apt install aapt zipalign apksigner dalvik-exchange libandroid-23-java openjdk-21-jdk-headless
 node tools/test-engine.js
+node tools/test-content.js
 (cd living && npm install && npm run build)
 KEYSTORE=/yo‘l/chessneo.keystore KEYSTORE_PASS=parol ./build.sh
 ```

@@ -12,6 +12,7 @@ var ART = (function () {
   function piece(p) { return '<svg viewBox="0 0 100 100" class="pc ' + (p > 0 ? 'w' : 'b') + '">' + body[Math.abs(p)] + base + '</svg>'; }
   var I = {
     play: '<path d="M7 20h10M8 20l1-9h6l1 9M7 4h2v2h2V4h2v2h2V4h2v5l-2 2H9L7 9z"/>',
+    story: '<path d="M9 3h6M12 3v3M8 9l-2 9h12l-2-9zM8 9a4 4 0 018 0M5 21h14M12 12v3"/>', learn: '<path d="M12 6c-2-1.6-5-2-8-2v14c3 0 6 .4 8 2 2-1.6 5-2 8-2V4c-3 0-6 .4-8 2zM12 6v14"/>', shop: '<path d="M8 4L3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 01-8 0z"/>', coin: '<circle cx="12" cy="12" r="9"/><path d="M12 7l1.5 3.2 3.5.4-2.600 2.400.7 3.500L12 14.800 8.900 16.500l.7-3.500L7 10.600l3.500-.4z"/>', lock: '<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3"/>',
     puzzle: '<path d="M12 3l2.6 3.4L19 6l-.4 4.4L22 13l-3.4 2.6L19 20l-4.4-.4L12 23l-2.6-3.4L5 20l.4-4.4L2 13l3.4-2.6L5 6l4.4.4z" transform="translate(0 -1)"/><circle cx="12" cy="12" r="2.6"/>',
     stats: '<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>',
     set: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',

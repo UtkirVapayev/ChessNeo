@@ -12,7 +12,7 @@ javac -nowarn -source 8 -target 8 -bootclasspath "$JAR" -d build/cls $(find app/
 dalvik-exchange --dex --min-sdk-version=24 --output=build/classes.dex build/cls
 (cd build && aapt add -k a.apk classes.dex >/dev/null)
 zipalign -f 4 build/a.apk build/b.apk
-apksigner sign --ks "$KEYSTORE" --ks-pass env:KEYSTORE_PASS --out dist/ChessNeo-3.0.apk build/b.apk
+apksigner sign --ks "$KEYSTORE" --ks-pass env:KEYSTORE_PASS --out dist/ChessNeo-4.0.apk build/b.apk
 rm -f dist/*.idsig
-apksigner verify --verbose dist/ChessNeo-3.0.apk | head -5
+apksigner verify --verbose dist/ChessNeo-4.0.apk | head -5
 ls -l dist

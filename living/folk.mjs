@@ -6,6 +6,16 @@ export const TEAM = {
   1: { robe: '#FBF0DA', head: '#FFF9EE', trim: '#12908F', gold: '#E2A02C', dark: '#24304F', iris: '#12A39C', iris2: '#7DE8D8', soft: '#E6D3B0' },
   '-1': { robe: '#2A2F78', head: '#A5AEF7', trim: '#EE5A3A', gold: '#FFC04D', dark: '#12143A', iris: '#E4442C', iris2: '#FFC36B', soft: '#3D45A0' }
 };
+/* Kolleksiya: har bir libos ikkala tomon uchun ranglar va bezak beradi */
+export const SKINS = {
+  firuza: {},
+  anor: { 1: { trim: '#B3203F', gold: '#E9A93A', iris: '#C2274A', iris2: '#FF9AA8', robe: '#FFF0E2' }, '-1': { robe: '#4A1030', head: '#F0A9B4', trim: '#E8B23C', gold: '#FFD87A', iris: '#D9304F', iris2: '#FFB38A', soft: '#7A2347' }, acc: 'scarf' },
+  muz: { 1: { robe: '#E8F6FF', head: '#F6FCFF', trim: '#3E7BE0', gold: '#A9C8E8', iris: '#2F6FE0', iris2: '#9BE4FF', soft: '#BFDDF2' }, '-1': { robe: '#1F4C7A', head: '#BFE6FF', trim: '#7FE0F2', gold: '#DDF6FF', iris: '#1E9BD0', iris2: '#C8FAFF', soft: '#3A78A8' }, acc: 'crystal' },
+  nilufar: { 1: { robe: '#FFEAF3', head: '#FFF7F4', trim: '#D8508E', gold: '#F0B65A', iris: '#C23C93', iris2: '#FFB0DC', soft: '#F3BFD4' }, '-1': { robe: '#4B2472', head: '#DDB8F7', trim: '#FF7FB4', gold: '#FFD08A', iris: '#C840B0', iris2: '#FFB6E6', soft: '#74419E' }, acc: 'wings' },
+  tun: { 1: { robe: '#D9DBEA', head: '#F4F4FF', trim: '#4B3FA8', gold: '#C9B8FF', iris: '#5B46D8', iris2: '#C3B4FF', soft: '#AEB0D0' }, '-1': { robe: '#15132B', head: '#8D83C9', trim: '#8B5CF6', gold: '#D8C6FF', iris: '#A23BF0', iris2: '#F0B8FF', soft: '#2F2A58' }, acc: 'wings2' },
+  quyosh: { 1: { robe: '#FFF3C9', head: '#FFFBEA', trim: '#D98A14', gold: '#FFC928', iris: '#C9720C', iris2: '#FFE27A', soft: '#F0D48A' }, '-1': { robe: '#5A2A0E', head: '#F5C48A', trim: '#FFB31F', gold: '#FFE27A', iris: '#E07A10', iris2: '#FFF0A0', soft: '#8A4A1C' }, acc: 'halo' }
+};
+export const colors = (col, skin) => Object.assign({}, TEAM[col], (SKINS[skin] || {})[col]);
 /* Bosqichli soya (cel shading) + yon tomondan yengil nur */
 const grad = new T.DataTexture(new Uint8Array([120, 176, 255, 255]), 4, 1, T.RedFormat); grad.minFilter = grad.magFilter = T.NearestFilter; grad.needsUpdate = true;
 export const mat = new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad });
@@ -67,7 +77,7 @@ const BUILD = {
   5(c) { // farzin: sallali dono vazir
     const a = [part(lathe([[0, 0], [.3, .01], [.315, .06], [.25, .24], [.175, .46], [.15, .62], [.13, .76], [0, .78]]), c.robe), part(ring(.3, .026), c.trim, [0, .06, 0], [1, 1, 1], FLAT), part(ring(.18, .034), c.gold, [0, .46, 0], [1, 1, 1], FLAT), part(gem(.055), c.trim, [0, .46, .21], [1, 1.2, .5]), part(lathe([[.2, .62], [.215, .6], [.15, .76], [.12, .78]]), c.trim),
       part(box(.07, .4, .02), c.trim, [0, .24, .25], [1, 1, 1], [-.32, 0, 0]), part(ball(.195, 20), c.head, [0, .9, 0], [1, .96, .97]), part(ball(.19, 18), c.dark, [0, .92, -.04], [1.03, .95, 1])];
-    a.push(part(ring(.17, .062), c.head, [0, 1.055, -.03], [1, 1, 1], [1.38, .1, 0]), part(ring(.135, .062), c.robe === '#2A2F78' ? c.head : c.soft, [0, 1.125, -.045], [1, 1, 1], [1.5, -.1, 0]), part(ball(.13), c.trim, [0, 1.17, -.05], [1, .8, 1]), part(gem(.055), c.gold, [0, 1.08, .175], [.9, 1.3, .6]), part(ball(.026, 8), c.trim, [0, 1.08, .205]), part(cone(.05, .28, 8), c.trim, [0, 1.3, .1], [1, 1, .35], [-.2, 0, 0]), part(cone(.022, .2, 6), c.gold, [0, 1.28, .118], [1, 1, .35], [-.2, 0, 0]), part(cone(.075, .22, 10), c.dark, [0, .735, .15], [1, 1, .55], [Math.PI - .2, 0, 0]));
+    a.push(part(ring(.17, .062), c.head, [0, 1.055, -.03], [1, 1, 1], [1.38, .1, 0]), part(ring(.135, .062), c.soft, [0, 1.125, -.045], [1, 1, 1], [1.5, -.1, 0]), part(ball(.13), c.trim, [0, 1.17, -.05], [1, .8, 1]), part(gem(.055), c.gold, [0, 1.08, .175], [.9, 1.3, .6]), part(ball(.026, 8), c.trim, [0, 1.08, .205]), part(cone(.05, .28, 8), c.trim, [0, 1.3, .1], [1, 1, .35], [-.2, 0, 0]), part(cone(.022, .2, 6), c.gold, [0, 1.28, .118], [1, 1, .35], [-.2, 0, 0]), part(cone(.075, .22, 10), c.dark, [0, .735, .15], [1, 1, .55], [Math.PI - .2, 0, 0]));
     for (const x of [-1, 1]) a.push(part(cone(.032, .15, 7), c.dark, [x * .05, .815, .185], [1, 1, .5], [0, 0, x * 1.9])); hem(a, .262, .2, 10, c.gold); arms(a, c, .56, .2, 1.02);
     a.push(part(cyl(.032, .032, .2, 10), '#F4E3B8', [.29, .4, .17], [1, 1, 1], [.3, 0, .5]), part(ring(.034, .01), c.trim, [.29, .4, .17], [1, 1, 1], [1.8, .5, 0]));
     return { g: a, eye: [.08, .915, .158, .054, .36], mouth: [0, .815, .19], h: 1.4 };
@@ -81,10 +91,18 @@ const BUILD = {
     return { g: a, eye: [.086, .995, .17, .056, .36], mouth: [0, .885, .213], h: 1.5, crown: [mergeGeometries(k), [0, 1.175, -.01]] };
   }
 };
+function extras(a, c, acc, h, e) { // bo‘yga moslashuvchan bezaklar
+  const y = e[1], z = e[2];
+  if (acc === 'halo') { a.push(part(ring(.25, .02), c.gold, [0, y + .06, z - .36])); for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4; a.push(part(cone(.035, .13, 4), c.gold, [Math.sin(t) * .32, y + .06 + Math.cos(t) * .32, z - .36], [1, 1, .4], [0, 0, -t])); } }
+  if (acc === 'wings' || acc === 'wings2') { const n = acc === 'wings' ? 3 : 4; for (const x of [-1, 1]) for (let i = 0; i < n; i++) a.push(part(acc === 'wings' ? ball(.13, 10) : cone(.07, .42, 4), i % 2 ? c.gold : c.trim, [x * (.27 + i * .02), y - .02 - i * .115, z - .36], acc === 'wings' ? [1.25 - i * .2, .5, .16] : [1, 1 - i * .14, .3], [0, 0, acc === 'wings' ? x * (.75 - i * .45) : -x * (.7 + i * .38)])); }
+  if (acc === 'scarf') for (const x of [-1, 1]) a.push(part(box(.075, .36, .025), c.trim, [x * .06, y - .3, z - .4], [1, 1, 1], [.35, 0, x * .22]), part(ball(.05, 8), c.gold, [x * .03, y - .12, z - .36]));
+  if (acc === 'crystal') [[-.13, .22], [0, .32], [.13, .22]].forEach(q => a.push(part(gem(.07), c.iris2, [q[0], y + q[1] * .5 - .02, z - .37], [.7, q[1] * 9, .7], [-.2, 0, -q[0] * 3])));
+}
 const cache = {};
-export function model(type, col) {
-  const k = type * col; if (cache[k]) return cache[k];
-  const c = TEAM[col], b = BUILD[type](c), e = b.eye, r = e[3], m = { h: b.h, eye: e, mouth: b.mouth, main: mergeGeometries(b.g) }, two = f => mergeGeometries([-1, 1].flatMap(x => f(x).map(g => { g.rotateY(x * e[4]); g.translate(x * e[0], 0, 0); return g; })));
+export function model(type, col, skin = 'firuza') {
+  const k = type * col + skin; if (cache[k]) return cache[k];
+  const c = colors(col, skin), b = BUILD[type](c), e = b.eye; if ((SKINS[skin] || {}).acc) extras(b.g, c, SKINS[skin].acc, b.h, e);
+  const r = e[3], m = { h: b.h, eye: e, mouth: b.mouth, main: mergeGeometries(b.g) }, two = f => mergeGeometries([-1, 1].flatMap(x => f(x).map(g => { g.rotateY(x * e[4]); g.translate(x * e[0], 0, 0); return g; })));
   const disc = (q, cl, x, y, z) => part(new T.CircleGeometry(q, 20), cl, [x, y, z], [1, 1.22, 1]);
   m.eyes = two(() => [part(ball(r, 16), '#FFFFFF', [0, 0, 0], [1, 1.24, .42]), part(new T.TorusGeometry(r * 1.01, r * .15, 6, 16, Math.PI), c.dark, [0, r * .06, r * .1], [1, 1.24, 1])]);
   m.pup = two(() => [disc(r * .74, c.dark, 0, 0, r * .44), disc(r * .62, c.iris, 0, 0, r * .48), disc(r * .42, c.iris2, 0, -r * .3, r * .5), disc(r * .33, c.dark, 0, r * .04, r * .54), disc(r * .22, '#FFFFFF', -r * .26, r * .4, r * .6), disc(r * .1, '#FFFFFF', r * .28, -r * .3, r * .6)]);
@@ -95,12 +113,13 @@ export function model(type, col) {
 const mouthG = part(ball(.042, 12), '#7A1F33'), ts = new T.MeshBasicMaterial({ vertexColors: true });
 
 export class Actor {
-  constructor(id, type, col, name) {
+  constructor(id, type, col, name, skin) {
+    this.skin = skin; this.c = colors(col, skin);
     this.id = id; this.col = col; this.name = name; this.root = new T.Group(); this.body = new T.Group(); this.root.add(this.body);
     this.ph = (id * 2.399) % 6.283; this.blink = 1 + (id * .77) % 4; this.yaw = this.ty = 0; this.mood = 'calm'; this.look = null; this.talk = 0; this.joy = 0; this.anim = null; this.seat = false; this.cam = 0; this.size = 1; this.tx = this.tz = 0; this.sq = 1; this.kneel = 0; this.set(type);
   }
   set(type) {
-    if (this.type === type) return; this.type = type; this.body.clear(); this.solid = []; const m = this.m = model(type, this.col), add = (g, mt, p) => { const x = new T.Mesh(g, mt); (p || this.body).add(x); return x; };
+    if (this.type === type) return; this.type = type; this.body.clear(); this.solid = []; const m = this.m = model(type, this.col, this.skin), add = (g, mt, p) => { const x = new T.Mesh(g, mt); (p || this.body).add(x); return x; };
     const solid = g => { const x = add(g, mat); x.castShadow = true; this.solid.push(x); add(g, line, x); return x; };
     this.main = solid(m.main); const e = m.eye; this.eyes = add(m.eyes, flat); this.pup = add(m.pup, flat); this.eyes.position.set(0, e[1], e[2]);
     this.br = [-1, 1].map(x => { const b = add(m.brow, flat); b.position.set(x * e[0], e[1] + e[3] * 1.8, e[2] + e[3] * .3); return b; }); this.mo = add(mouthG, ts); this.mo.position.set(...m.mouth);

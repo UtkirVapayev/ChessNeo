@@ -133,6 +133,7 @@ function ChessCore() {
 
   /* Yurish qiladi; shoh zarba ostida qolsa, qaytarib false beradi */
   function make(m) {
+    if (m === -1) { hist.push({ m: m, castle: castle, ep: ep, half: half, hi: hi, lo: lo }); if (ep >= 0) { hi ^= ZEH[ep]; lo ^= ZEL[ep]; } ep = -1; side = -side; hi ^= ZSH; lo ^= ZSL; return true; }
     var f = m & 127, t = m >> 7 & 127, pr = m >> 14 & 7, fl = m >> 17, p = b[f], cap = b[t];
     if (fl & F_EP) cap = -side * P;
     hist.push({ m: m, cap: cap, castle: castle, ep: ep, half: half, hi: hi, lo: lo });
@@ -159,7 +160,8 @@ function ChessCore() {
     return true;
   }
   function undo() {
-    var u = hist.pop(), m = u.m, f = m & 127, t = m >> 7 & 127, fl = m >> 17;
+    var u = hist.pop(); if (u.m === -1) { side = -side; ep = u.ep; half = u.half; hi = u.hi; lo = u.lo; return; }
+    var m = u.m, f = m & 127, t = m >> 7 & 127, fl = m >> 17;
     side = -side; if (side < 0) full--;
     b[f] = m >> 14 & 7 ? P * side : b[t]; b[t] = 0;
     if (u.cap) b[fl & F_EP ? t - 16 * side : t] = u.cap;
@@ -205,7 +207,7 @@ function ChessCore() {
     return s;
   }
   function uci(m) { return name(m & 127) + name(m >> 7 & 127) + (m >> 14 & 7 ? LET[m >> 14 & 7].toLowerCase() : ''); }
-  function parse(u) { return legal().filter(function (m) { return uci(m) === u; })[0] || 0; }
+  function parse(u) { if (u === '0000') return -1; return legal().filter(function (m) { return uci(m) === u; })[0] || 0; }
 
   /* ---------- Baholash ---------- */
   var VM = [0, 90, 325, 335, 490, 975, 0], VE = [0, 120, 300, 325, 530, 960, 0], PH = [0, 0, 1, 1, 2, 4, 0];

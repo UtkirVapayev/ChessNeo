@@ -8,4 +8,9 @@ with sync_playwright() as p:
     def save(n, js): open(f'{A}/img/{n}.webp', 'wb').write(base64.b64decode(g.evaluate(js).split(',')[1]))
     for t in range(1, 7):
         for c in (1, -1): save(f'p{t}{"w" if c > 0 else "b"}', f'Living.portrait({t},{c},280,280)')
+    for k in g.evaluate('Living.skins'):
+        save(f'trio-{k}', f'Living.portrait(0,1,400,300,"trio","{k}")')
+        if k != 'firuza':
+            for t in range(1, 7):
+                for c in (1, -1): save(f'{k}-p{t}{"w" if c > 0 else "b"}', f'Living.portrait({t},{c},220,220,false,"{k}")')
     save('hero', 'Living.portrait(0,1,1200,560,true)'); b.close()

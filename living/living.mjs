@@ -1,6 +1,6 @@
 // Tirik shaxmat sahnasi: Board bilan bir xil interfeys (sync, arrow, back)
 import * as T from 'three';
-import { Actor, TEAM } from './folk.mjs';
+import { Actor, SKINS } from './folk.mjs';
 import { FX, canvasTex, starPath, clamp } from './fx.mjs';
 import { life, about, danger, say, chronicle, ROLE } from './life.mjs';
 
@@ -61,15 +61,15 @@ function Living(el, o) {
 
   this.sync = function (g, n, fl, opt) { finaleDone = -1; busyT = 0;
     opt = opt || {}; const step = G === g && n === ply + 1, first = !acts.length || G !== g; if (fl !== flip) { flip = fl; if (first) baz = flip ? Math.PI : 0; }
-    st = life(C, g, n); G = g; ply = n; sel = null; sure = 0; q = []; mark([]); info.textContent = ''; over = !!g.res && n === g.moves.length; legal = o.legal ? o.legal() : [];
-    if (first) { acts.forEach(a => sc.remove(a.root)); acts = st.L.map(b => { const a = new Actor(b.id, b.type, b.col, b.name); a.root.position.copy(place(b, a)); a.size = b.dead ? .6 : BIG; a.yaw = near(b.col) ? Math.PI : 0; sc.add(a.root); return a; }); acts.forEach(a => { a.picked = false; }); hush(); }
+    st = life(C, g, n); if (o.lesson && st.status !== 'mate') st.status = null; G = g; ply = n; sel = null; sure = 0; q = []; mark([]); info.textContent = ''; over = !!g.res && n === g.moves.length; legal = o.legal ? o.legal() : [];
+    if (first) { acts.forEach(a => sc.remove(a.root)); acts = st.L.map(b => { const a = new Actor(b.id, b.type, b.col, b.name, o.skin ? o.skin(b.col) : 'firuza'); a.root.position.copy(place(b, a)); a.size = b.dead ? .6 : BIG; a.yaw = near(b.col) ? Math.PI : 0; sc.add(a.root); return a; }); acts.forEach(a => { a.picked = false; }); hush(); }
     acts.forEach(a => { a.picked = false; a.fall = false; });
     const e = st.ev; hl[0].visible = hl[1].visible = !!e; if (e) { hl[0].position.copy(pos(e.m & 127)).y = .006; hl[1].position.copy(pos(e.m >> 7 & 127)).y = .006; }
     const k = st.L.find(b => b.type === 6 && b.col === st.turn); hl[2].visible = st.check; if (st.check) hl[2].position.copy(pos(k.sq)).y = .008;
     settle(); const mode = o.fx ? o.fx() : 2; cineT = 0; acts.forEach(a => { if (a.crown) a.rest(); });
     if (step && e) { if (e.v && mode) { st.L.forEach(b => { const x = A(b); if (b !== e.a && b !== e.v && x.anim) { x.anim.kill(); x.anim = null; x.root.position.copy(place(b, x)); x.size = b.dead ? .6 : BIG; } }); cineT = battle(e, mode); } else walk(e); } else st.L.forEach(b => { const a = A(b), p = place(b, a), f = a.root.position.clone(), s = a.size, z = b.dead ? .6 : BIG; if (a.type !== b.type) { a.set(b.type); } if (f.distanceTo(p) > .01 || s !== z || a.anim) tween(a, .38, x => { a.root.position.lerpVectors(f, p, ease(x)); a.root.position.y += Math.sin(x * Math.PI) * .4; a.size = mix(s, z, x); }); });
     if (!seq) face(); if (e) focus = pos(e.m >> 7 & 127); if (step && e) react(e, k); if (!step && !first) hush();
-    if (first && !n && !over) later(.9, () => speak(A(st.L.find(b => b.type === 6 && near(b.col))), 'Hammamiz tayyormiz. Buyruq bering!'));
+    if (first && !n && !over && !o.lesson) later(.9, () => speak(A(st.L.find(b => b.type === 6 && near(b.col))), 'Hammamiz tayyormiz. Buyruq bering!'));
     if (over && first) finale();
   };
   /* ---- Jang rejissurasi ---- */
@@ -81,15 +81,16 @@ function Living(el, o) {
   function camFor(yaw) { let best = 0, bd = 9; for (const q of [yaw + 1.57, yaw - 1.57, yaw]) { const d = Math.atan2(Math.sin(q - baz - az), Math.cos(q - baz - az)); if (Math.abs(d) < Math.abs(bd)) { bd = d; best = d; } } return baz + az + clamp(best, -.75, .75); }
   function battle(e, mode) {
     const a = A(e.a), v = A(e.v), f = a.root.position.clone(), sp = v.root.position.clone().setY(0), p = place(e.a, a), seatP = place(e.v, v), full = mode > 1, dir = sp.clone().sub(f).setY(0); if (dir.lengthSq() < .01) dir.set(0, 0, 1); dir.normalize();
-    [a, v].forEach(x => { if (x.anim) x.anim.kill(); x.anim = null; x.rest(); x.stage = full; }); const S = BIG, yaw = Math.atan2(dir.x, dir.z), D = fx.DEATH[v.type], T0 = full ? .95 : .1, hit = T0 + .2, t1 = hit + .1, end = t1 + D.d, caz = camFor(yaw), ev = [], up = [], c = TEAM[a.col], near0 = sp.clone().addScaledVector(dir, -(v.type > 1 && v.type < 4 ? .98 : .86)), rest0 = sp.clone().addScaledVector(dir, -1.35);
+    [a, v].forEach(x => { if (x.anim) x.anim.kill(); x.anim = null; x.rest(); x.stage = full; }); const S = BIG, yaw = Math.atan2(dir.x, dir.z), D = fx.DEATH[v.type], T0 = full ? .95 : .1, K = fx.ATTACK[a.type], hit = T0 + K.d, t1 = hit + .1, end = t1 + D.d, caz = camFor(yaw), ev = [], up = [], c = a.c, K0 = Math.min(Math.max(K.far, v.type > 1 && v.type < 4 ? .98 : .86), Math.max(1, sp.distanceTo(f))), near0 = sp.clone().addScaledVector(dir, -K0), rest0 = sp.clone().addScaledVector(dir, -Math.max(K0, 1.35));
     a.yaw = a.ty = yaw; v.ty = yaw + Math.PI; v.mood = 'panic'; a.mood = 'eager'; a.size = v.size = S;
     if (full) { fx.cutin(a, v, a.name, v.name); fx.snd('cut'); cine.look.copy(sp).setY(.5); cine.a = caz; cine.e = .52; cine.d = 7.4; ev.push([.5, () => { cine.tw = 1; clear(sp, caz, [a, v]); }], [.92, () => { fx.hideCut(); }]); }
-    ev.push([T0, () => { fx.snd('dash'); fx.lines(1, full ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.45)', .5, .5); }]);
-    up.push({ a: T0, d: .2, f: k => { const q = k * k; a.root.position.lerpVectors(f, near0, q); a.tx = .45; if (k < 1) for (let i = 0; i < 4; i++) { const g = fx.ghost(a, i, i % 2 ? c.trim : c.gold, .34 - i * .07); g.position.lerpVectors(f, near0, Math.max(0, q - (i + 1) * .12)); } } });
-    ev.push([hit, () => { for (let i = 0; i < 4; i++) fx.ghost(a, i, '#fff', 0).visible = false; stop = full ? .13 : .07; shake = .15; fx.snd('hit'); fx.slash(sp, caz, a.id % 2 ? .7 : -.7, c.gold); if (full) { cv.style.filter = 'grayscale(1) contrast(4) invert(1)'; fx.lines(1.2, 'rgba(10,10,30,.9)', .5, .5); } for (let i = 0; i < 12; i++) fx.P.star.add(sp.clone().setY(.6), new T.Vector3(Math.random() * 6 - 3, Math.random() * 3.4, Math.random() * 6 - 3), { life: .4, size: .06 + Math.random() * .1, drag: 3, color: i % 2 ? '#FFFFFF' : c.gold, rot: [-.5, caz, Math.random() * 6] }); }]);
+    a.trail = null; K.go({ a, f, near: near0, sp, dir, az: caz, S, c, at: (t, fn) => ev.push([T0 + t, fn]), run: (t, d, fn) => up.push({ a: T0 + t, d, f: fn }) });
+    if (full) { const mid = new T.Vector3(); up.push({ a: .4, d: hit - .4, f: k => { const w = 1 - k * k * k * k, h = a.root.visible ? a.root.position : near0; mid.copy(h).sub(sp).multiplyScalar(.5 * w); const far = mid.length(); cine.look.copy(sp).setY(.5).add(mid); cine.look.y = Math.min(2.2, cine.look.y); cine.d = 7.4 + Math.max(far * 1.55, K.slash === false && a.type === 5 ? 1.8 * w : 0); if (k >= 1) { cine.look.copy(sp).setY(.5); cine.d = 7.4; } } }); }
+    ev.push([hit - .2, () => { fx.lines(1, full ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.45)', .5, .5); }]);
+    ev.push([hit, () => { for (let i = 0; i < 4; i++) fx.ghost(a, i, '#fff', 0).visible = false; stop = full ? .13 : .07; shake = .15; fx.snd('hit'); if (K.slash !== false) fx.slash(sp, caz, a.id % 2 ? .7 : -.7, c.gold, K.big ? 1.6 : 1); else { fx.ring(sp.clone().setY(.4), 1.7, .35, '#FFFFFF'); fx.puffs(sp, 8, c.iris2, .8); } if (full) { cv.style.filter = 'grayscale(1) contrast(4) invert(1)'; fx.lines(1.2, 'rgba(10,10,30,.9)', .5, .5); } for (let i = 0; i < 12; i++) fx.P.star.add(sp.clone().setY(.6), new T.Vector3(Math.random() * 6 - 3, Math.random() * 3.4, Math.random() * 6 - 3), { life: .4, size: .06 + Math.random() * .1, drag: 3, color: i % 2 ? '#FFFFFF' : c.gold, rot: [-.5, caz, Math.random() * 6] }); }]);
     up.push({ a: t1, d: .35, f: k => { a.root.position.lerpVectors(near0, rest0, ease(k)); } });
-    up.push({ a: hit, d: .1, f: k => { v.tx = -.3 * k; a.tx = .45 * (1 - k); } });
-    ev.push([hit + .045, () => { cv.style.filter = ''; }], [t1, () => { fx.lines(0); fx.flash('rgba(255,255,255,.5)', 160); v.tx = 0; if (o.talk()) voice(v, 14); if (full) fx.word(D.word, TEAM[v.col].iris2); }]);
+    up.push({ a: hit, d: .1, f: k => { v.tx = -.3 * k; a.tx *= 1 - k; a.tz *= 1 - k; a.sq += (1 - a.sq) * k; } });
+    ev.push([hit + .045, () => { cv.style.filter = ''; }], [t1, () => { fx.lines(0); fx.flash('rgba(255,255,255,.5)', 160); v.tx = 0; if (o.talk()) voice(v, 14); if (full) fx.word(D.word, v.c.iris2); }]);
     D.go({ v, p: sp, dir, az: caz, S, look: cine.look, at: (t, fn) => ev.push([t1 + t, fn]), run: (t, d, fn) => up.push({ a: t1 + t, d, f: fn }) });
     if (e.castle) 0; up.push({ a: end - .55, d: .4, f: k => { a.root.position.lerpVectors(rest0, p, k); a.root.position.y = Math.sin(k * Math.PI) * .3; } }); ev.push([end - .3, () => { cine.tw = 0; reveal(); }]);
     direct(ev, up, () => { a.rest(); v.rest(); a.root.position.copy(p); a.size = S; a.joy = .9; if (e.promo) { a.set(e.promo); a.rest(); fx.puffs(p, 16, '#FFE9A8'); a.joy = 1.6; } v.root.position.copy(seatP); v.size = .6; v.mood = 'calm'; fx.ring(seatP, .5, .4, '#FFFFFF', .12); face(); });
@@ -156,7 +157,11 @@ function Living(el, o) {
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (alive && el.isConnected) { alive = false; o.lost(); } });
 
   this.arrow = function (u) { if (!u || !st) return; const f = C.sq(u.slice(0, 2)), t = C.sq(u.slice(2, 4)), b = st.at[f]; pick(null); mark([[f, 0, 1], [t, 0, 1]]); if (b) { sel = b; A(b).picked = true; speak(A(b), say('hint'), true); info.textContent = `${b.name} (${ROLE[b.type]}) ${u.slice(2, 4)} katagiga yurmoqchi.`; } };
-  this.back = () => pick(null); this.pickAt = tap; this.where = s => { const p = scr((st.at[s] ? pos(s).setY(.42) : pos(s).setY(.08)), new T.Vector3()); return p; };
+  /* Darslar uchun: yulduz nishonlar va gapirtirish */
+  const starG = (() => { const s = new T.Shape(); for (let i = 0; i < 16; i++) { const t = i * Math.PI / 8, r = i % 2 ? .19 : .3; s[i ? 'lineTo' : 'moveTo'](Math.sin(t) * r, Math.cos(t) * r); } const g = new T.ExtrudeGeometry(s, { depth: .07, bevelEnabled: true, bevelSize: .02, bevelThickness: .02, bevelSegments: 1 }); g.translate(0, 0, -.035); return g; })(), starM = lam('#FFC531'); starM.emissive.set('#7A4A00'); let goals = [];
+  this.stars = l => { const keep = goals.filter(g => l.includes(g.userData.s)); goals.filter(g => !keep.includes(g)).forEach(g => { fx.ring(g.position, .8, .4, '#FFD75A', 0); for (let i = 0; i < 10; i++) fx.P.star.add(g.position, new T.Vector3(Math.random() * 4 - 2, Math.random() * 3, Math.random() * 4 - 2), { life: .5, size: .12, drag: 2, color: i % 2 ? '#FFE27A' : '#FFFFFF', rot: [-.5, baz, 0] }); fx.snd('ding'); sc.remove(g); }); goals = keep; l.forEach(s => { if (!goals.some(g => g.userData.s === s)) { const m = new T.Mesh(starG, starM); m.position.copy(pos(s)).setY(.5); m.userData.s = s; m.castShadow = true; sc.add(m); goals.push(m); } }); };
+  this.tell = (s, text) => { const b = st && st.at[s]; if (b) speak(A(b), text, true); };
+  this.hush = hush; this.back = () => pick(null); this.pickAt = tap; this.where = s => { const p = scr((st.at[s] ? pos(s).setY(.42) : pos(s).setY(.08)), new T.Vector3()); return p; };
 
   /* ---- Kamera va halqa ---- */
   let W = 0, H = 0, dist = 18;
@@ -164,7 +169,7 @@ function Living(el, o) {
   const vB = new T.Vector3(), vC = new T.Vector3();
   function camCine(dt) { cine.w += (cine.tw - cine.w) * Math.min(1, dt * 7); if (cine.w < .004) { cine.w = cine.tw ? cine.w : 0; if (!cine.w) return; } const k = cine.w; vB.set(Math.sin(cine.a) * Math.cos(cine.e), Math.sin(cine.e), Math.cos(cine.a) * Math.cos(cine.e)).multiplyScalar(cine.d).add(cine.look); cam.position.lerp(vB, k); cam.lookAt(vC.set(0, .1, 0).lerp(cine.look, k)); cam.updateMatrixWorld(); }
   function fit() { W = el.clientWidth; H = el.clientHeight; if (!W || !H) return; R.setSize(W, H); cam.aspect = W / H; cam.updateProjectionMatrix(); const P = [[-4.1, 0, 4.1], [4.1, 0, 4.1], [-4.1, 0, 4.9], [-4, 1.3, -4], [0, .4, -4.9]]; for (dist = 9; dist < 45; dist += .25) { camAt(dist, 0, el0); if (P.every(p => { vA.set(...p).project(cam); return Math.abs(vA.x) < .995 && Math.abs(vA.y) < .96; })) break; } }
-  function day() { const g = over ? phase : Math.min(1, ply / 90); phase += (g - phase) * .02; let i = 0; while (i < 2 && phase > DAY[i + 1][0]) i++; const a = DAY[i], b = DAY[i + 1], k = Math.max(0, Math.min(1, (phase - a[0]) / (b[0] - a[0]))); sun.color.set(a[1]).lerp(col(b[1]), k); sun.intensity = mix(a[2], b[2], k); sky.color.set(a[3]).lerp(col(b[3]), k); sky.intensity = mix(a[4], b[4], k); bg.set('#2E4468').lerp(col('#161B45'), phase); gm.color.set(a[5]).lerp(col(b[5]), k).multiplyScalar(.62); sun.position.set(...a[6].map((x, j) => mix(x, b[6][j], k))); const nt = Math.max(0, (phase - .6) / .4); lamp.intensity = nt * 14; halo.opacity = nt * .8; glow.color.set('#8A5E32').lerp(col('#FFC76B'), nt); fly.material.color.set('#FFFDF0').lerp(col('#FFE066'), nt); shade.opacity = .2 * (1 - nt); }
+  function day() { const g = o.phase != null ? o.phase : over ? phase : Math.min(1, ply / 90); if (o.phase != null) phase = g; phase += (g - phase) * .02; let i = 0; while (i < 2 && phase > DAY[i + 1][0]) i++; const a = DAY[i], b = DAY[i + 1], k = Math.max(0, Math.min(1, (phase - a[0]) / (b[0] - a[0]))); sun.color.set(a[1]).lerp(col(b[1]), k); sun.intensity = mix(a[2], b[2], k); sky.color.set(a[3]).lerp(col(b[3]), k); sky.intensity = mix(a[4], b[4], k); bg.set('#2E4468').lerp(col('#161B45'), phase); gm.color.set(a[5]).lerp(col(b[5]), k).multiplyScalar(.62); sun.position.set(...a[6].map((x, j) => mix(x, b[6][j], k))); const nt = Math.max(0, (phase - .6) / .4); lamp.intensity = nt * 14; halo.opacity = nt * .8; glow.color.set('#8A5E32').lerp(col('#FFC76B'), nt); fly.material.color.set('#FFFDF0').lerp(col('#FFE066'), nt); shade.opacity = .2 * (1 - nt); }
   let slow = 0, fr = 0, prev = performance.now();
   function frame(ts) {
     if (!alive || !el.isConnected) { alive = false; ro.disconnect(); R.dispose(); R.forceContextLoss(); if (ac) ac.close(); return; }
@@ -178,6 +183,7 @@ function Living(el, o) {
     tulips.forEach((g, i) => { g.userData.t += dt; const k = Math.min(1, Math.max(0, g.userData.t - i * .012) / .28); g.scale.setScalar(Math.max(.01, k * (1 + Math.sin(k * Math.PI) * .35))); g.rotation.z = Math.sin(now * 2.2 + i) * .09; });
     clouds.forEach((c, i) => { c.position.x += dt * (.35 + i * .1); if (c.position.x > 14) c.position.x = -14; });
     for (let i = 0; i < FN; i++) { const a = now * (.16 + i % 5 * .04) + i * 2.4, d = 4.8 + (i % 7) * .6; fp[i * 3] = Math.cos(a) * d; fp[i * 3 + 1] = .7 + Math.sin(now * 1.6 + i) * .4; fp[i * 3 + 2] = Math.sin(a * 1.1) * d; } fg.attributes.position.needsUpdate = true;
+    goals.forEach((g, i) => { g.rotation.set(-.8, baz + az, now * .9 + i, 'YXZ'); g.position.y = .5 + Math.sin(now * 2.4 + i) * .06; });
     day(); const tb = flip ? Math.PI : 0; baz += (tb - baz) * Math.min(1, dt * 5); shake = Math.max(0, shake - dt * .25); camAt(dist / zoom, baz + az, el0); camCine(dt); cam.position.y += Math.sin(now * 60) * shake;
     if (speaker) { sayT -= dt; if (sayT <= 0) hush(); else { const p = scr(vA.copy(speaker.root.position).setY(speaker.root.position.y + speaker.m.h * speaker.size + .12), vA), w = bub.offsetWidth, h = bub.offsetHeight, x = Math.max(8, Math.min(W - w - 8, p[0] - w / 2)), y = Math.max(6, p[1] - h - 10); bub.style.transform = `translate(${x}px,${y}px)`; bub.style.setProperty('--tx', Math.max(14, Math.min(w - 14, p[0] - x)) + 'px'); } }
     else if (!over && !seq && !document.hidden && (idle -= dt) < 0) { idle = 13; const l = st.L.filter(b => !b.dead && b.col === st.turn && ['sleep', 'fear', 'calm'].includes(b.mood) && b.type !== 6), b = l[Math.floor(Math.random() * l.length)]; if (b) speak(A(b), say(b.mood === 'calm' ? 'calm' : b.mood, { f: b.foe && b.foe.name })); }
@@ -187,10 +193,12 @@ function Living(el, o) {
   this.where2 = () => seq && seq.t; this.debug = { get acts() { return acts; }, get seq() { return seq; }, get cine() { return cine; }, get st() { return st; }, get calls() { return R.info.render; }, get pr() { return pr; }, set phase(v) { phase = v; } };
 }
 Living.ok = () => { try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return false; const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return true; } catch (e) { return false; } };
-Living.portrait = (type, c, w, h, group) => { // ilova rasmlari uchun: shaffof fonda qahramon
+Living.danger = danger; Living.skins = Object.keys(SKINS);
+Living.portrait = (type, c, w, h, group, skin) => { // ilova rasmlari uchun: shaffof fonda qahramon
   const R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), sc = new T.Scene(), cam = new T.PerspectiveCamera(24, w / h, .1, 50), sun = new T.DirectionalLight('#FFF3E0', 2.35); R.setSize(w, h); sun.position.set(-3, 5, 5); sc.add(sun, new T.HemisphereLight('#DDE6FF', '#8A7A9A', 1.7));
-  const put = (t, k, x, z, y, m) => { const a = new Actor(3, t, k, ''); a.root.position.set(x, 0, z); a.yaw = a.ty = y; a.stage = true; a.mood = m || 'calm'; a.blink = 9; for (let i = 0; i < 30; i++) a.update(.4, .05); sc.add(a.root); return a; };
-  if (group) { [[6, 1, -.42, 0, .12], [5, -1, .48, -.05, -.15], [3, 1, -1.22, .2, .3], [2, -1, 1.22, .25, -.45], [4, -1, 1.95, -.25, -.4], [4, 1, -1.98, -.3, .4], [1, 1, -.62, .85, .15], [1, -1, .62, .85, -.2]].forEach(q => put(...q, q[0] === 1 ? 'eager' : 'calm')); cam.position.set(0, 1.3, 5.55); cam.lookAt(0, .7, 0); }
+  const put = (t, k, x, z, y, m) => { const a = new Actor(3, t, k, '', skin || 'firuza'); a.root.position.set(x, 0, z); a.yaw = a.ty = y; a.stage = true; a.mood = m || 'calm'; a.blink = 9; for (let i = 0; i < 30; i++) a.update(.4, .05); sc.add(a.root); return a; };
+  if (group === 'trio') { [[5, c, -.02, -.1, .1], [1, c, -.62, .35, .3], [2, c, .68, .2, -.4]].forEach(q => put(...q)); cam.position.set(0, 1.25, 4.6); cam.lookAt(0, .66, 0); }
+  else if (group) { [[6, 1, -.42, 0, .12], [5, -1, .48, -.05, -.15], [3, 1, -1.22, .2, .3], [2, -1, 1.22, .25, -.45], [4, -1, 1.95, -.25, -.4], [4, 1, -1.98, -.3, .4], [1, 1, -.62, .85, .15], [1, -1, .62, .85, -.2]].forEach(q => put(...q, q[0] === 1 ? 'eager' : 'calm')); cam.position.set(0, 1.3, 5.55); cam.lookAt(0, .7, 0); }
   else { const a = put(type, c, 0, 0, c > 0 ? .38 : -.38, 'calm'), y = type === 6 ? 1.02 : a.m.eye[1] - .02, d = type === 4 ? 2.9 : type === 3 ? 2.6 : 2.25; cam.position.set(0, y + .16, d); cam.lookAt(0, y, 0); }
   R.render(sc, cam); const u = R.domElement.toDataURL('image/webp', .9); R.dispose(); R.forceContextLoss(); return u; };
 Living.chronicle = (g, side) => chronicle(life(ChessCore(), g, g.moves.length).L, side);

@@ -3,13 +3,13 @@ const V = [0, 1, 3, 3, 5, 9, 100];
 export const ROLE = ['', 'piyoda', 'ot', 'fil', 'rux', 'farzin', 'shoh'];
 const NM = { w: ['Qo‘rg‘on', 'To‘lpor', 'Momiq', 'Donish', 'Shohruh', 'Toshqadam', 'Bo‘ron', 'Minora', 'Anvar', 'Botir', 'Sardor', 'Jasur', 'Temur', 'Nodir', 'Dilshod', 'Umid'], b: ['Qal’a', 'Yashin', 'Bulut', 'Zukko', 'Iskandar', 'Tog‘jon', 'Qoraqosh', 'Burj', 'Rustam', 'Elyor', 'Farhod', 'Murod', 'Behzod', 'Zafar', 'Olim', 'Laziz'] };
 
-const TN = { w: ['', 'Botir', 'To‘lpor', 'Momiq', 'Minora', 'Donish', 'Shohruh'], b: ['', 'Elyor', 'Yashin', 'Bulut', 'Burj', 'Zukko', 'Iskandar'] };
+const PN = { w: [[], [], ['To‘lpor', 'Bo‘ron'], ['Momiq', 'Toshqadam'], ['Qo‘rg‘on', 'Minora'], ['Donish'], ['Shohruh']], b: [[], [], ['Yashin', 'Qoraqosh', 'Chaqmoq', 'Dovul'], ['Bulut', 'Tog‘jon', 'Qorbo‘ron', 'Tumanbek', 'Haybat', 'Salobat'], ['Qal’a', 'Burj', 'Sadd', 'Devor'], ['Zukko'], ['Iskandar']] };
 export function life(C, g, n) {
-  C.load(g.start); const L = [], at = {}, b = C.board;
-  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { const s = r * 16 + f, p = b[s]; if (!p) continue; const w = p > 0, i = (w ? (r === 0 ? 0 : 8) : r === 7 ? 0 : 8) + f; at[s] = { id: L.length, col: w ? 1 : -1, type: Math.abs(p), born: Math.abs(p), name: g.start === C.START ? NM[w ? 'w' : 'b'][i] : TN[w ? 'w' : 'b'][Math.abs(p)], sq: s, moves: 0, caps: 0, last: 0, dead: 0, by: null }; L.push(at[s]); }
+  C.load(g.start); const L = [], at = {}, b = C.board, cn = {};
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { const s = r * 16 + f, p = b[s]; if (!p) continue; const w = p > 0, i = (w ? (r === 0 ? 0 : 8) : r === 7 ? 0 : 8) + f; at[s] = { id: L.length, col: w ? 1 : -1, type: Math.abs(p), born: Math.abs(p), name: g.start === C.START || Math.abs(p) === 1 ? NM[w ? 'w' : 'b'][g.start === C.START ? i : 8 + f] : PN[w ? 'w' : 'b'][Math.abs(p)][(cn[p] = (cn[p] || 0) + 1) - 1] || (w ? 'Oq ' : 'Qora ') + ROLE[Math.abs(p)], sq: s, moves: 0, caps: 0, last: 0, dead: 0, by: null }; L.push(at[s]); }
   let ev = null;
   for (let i = 0; i < n; i++) {
-    const m = C.parse(g.moves[i]), f = m & 127, t = m >> 7 & 127, fl = m >> 17, a = at[f], vs = fl & 2 ? t - 16 * a.col : t, v = at[vs]; ev = { a, v: null, m, castle: 0, promo: m >> 14 & 7 };
+    const m = C.parse(g.moves[i]); if (m === -1) { C.make(m); ev = null; continue; } const f = m & 127, t = m >> 7 & 127, fl = m >> 17, a = at[f], vs = fl & 2 ? t - 16 * a.col : t, v = at[vs]; ev = { a, v: null, m, castle: 0, promo: m >> 14 & 7 };
     if (v) { v.dead = i + 1; v.by = a; a.caps++; delete at[vs]; ev.v = v; }
     delete at[f]; at[t] = a; a.sq = t; a.moves++; a.last = i + 1; if (ev.promo) a.type = ev.promo;
     if (fl & 4) { const rf = t > f ? t + 1 : t - 2, rt = t > f ? t - 1 : t + 1, r = at[rf]; delete at[rf]; at[rt] = r; r.sq = rt; r.last = i + 1; ev.castle = r; }
