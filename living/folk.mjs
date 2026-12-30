@@ -1,5 +1,6 @@
 // Tirik donalar: har biri kod bilan yasalgan, anime uslubida bo‘yalgan qahramon
 import * as T from 'three';
+import { SETS, setModel, emote } from './sets.mjs';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const TEAM = {
@@ -15,7 +16,7 @@ export const SKINS = {
   tun: { 1: { robe: '#D9DBEA', head: '#F4F4FF', trim: '#4B3FA8', gold: '#C9B8FF', iris: '#5B46D8', iris2: '#C3B4FF', soft: '#AEB0D0' }, '-1': { robe: '#15132B', head: '#8D83C9', trim: '#8B5CF6', gold: '#D8C6FF', iris: '#A23BF0', iris2: '#F0B8FF', soft: '#2F2A58' }, acc: 'wings2' },
   quyosh: { 1: { robe: '#FFF3C9', head: '#FFFBEA', trim: '#D98A14', gold: '#FFC928', iris: '#C9720C', iris2: '#FFE27A', soft: '#F0D48A' }, '-1': { robe: '#5A2A0E', head: '#F5C48A', trim: '#FFB31F', gold: '#FFE27A', iris: '#E07A10', iris2: '#FFF0A0', soft: '#8A4A1C' }, acc: 'halo' }
 };
-export const colors = (col, skin) => Object.assign({}, TEAM[col], (SKINS[skin] || {})[col]);
+export const colors = (col, skin) => SETS[skin] ? SETS[skin].c[col] : Object.assign({}, TEAM[col], (SKINS[skin] || {})[col]);
 /* Bosqichli soya (cel shading) + yon tomondan yengil nur */
 const grad = new T.DataTexture(new Uint8Array([120, 176, 255, 255]), 4, 1, T.RedFormat); grad.minFilter = grad.magFilter = T.NearestFilter; grad.needsUpdate = true;
 export const mat = new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad });
@@ -100,6 +101,7 @@ function extras(a, c, acc, h, e) { // bo‘yga moslashuvchan bezaklar
 }
 const cache = {};
 export function model(type, col, skin = 'firuza') {
+  if (SETS[skin]) return setModel(type, col, skin);
   const k = type * col + skin; if (cache[k]) return cache[k];
   const c = colors(col, skin), b = BUILD[type](c), e = b.eye; if ((SKINS[skin] || {}).acc) extras(b.g, c, SKINS[skin].acc, b.h, e);
   const r = e[3], m = { h: b.h, eye: e, mouth: b.mouth, main: mergeGeometries(b.g) }, two = f => mergeGeometries([-1, 1].flatMap(x => f(x).map(g => { g.rotateY(x * e[4]); g.translate(x * e[0], 0, 0); return g; })));
@@ -110,6 +112,7 @@ export function model(type, col, skin = 'firuza') {
   if (b.trunk) m.trunk = b.trunk; if (b.crown) m.crown = b.crown; if (b.ear) m.ear = [b.ear[0](-1), b.ear[0](1), b.ear[1]];
   return cache[k] = m;
 }
+const hm = {}; function haloMat(c) { if (hm[c]) return hm[c]; const k = document.createElement('canvas'); k.width = k.height = 64; const g = k.getContext('2d'), q = g.createRadialGradient(32, 32, 3, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(.45, 'rgba(255,255,255,.35)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return hm[c] = new T.MeshBasicMaterial({ map: new T.CanvasTexture(k), color: c, transparent: true, opacity: .75, blending: T.AdditiveBlending, depthWrite: false }); }
 const mouthG = part(ball(.042, 12), '#7A1F33'), ts = new T.MeshBasicMaterial({ vertexColors: true });
 
 export class Actor {
@@ -120,14 +123,15 @@ export class Actor {
   }
   set(type) {
     if (this.type === type) return; this.type = type; this.body.clear(); this.solid = []; const m = this.m = model(type, this.col, this.skin), add = (g, mt, p) => { const x = new T.Mesh(g, mt); (p || this.body).add(x); return x; };
-    const solid = g => { const x = add(g, mat); x.castShadow = true; this.solid.push(x); add(g, line, x); return x; };
-    this.main = solid(m.main); const e = m.eye; this.eyes = add(m.eyes, flat); this.pup = add(m.pup, flat); this.eyes.position.set(0, e[1], e[2]);
+    const Z = this.Z = SETS[this.skin], mt = Z ? Z.mat(this.col) : mat, ln = Z ? Z.line && Z.line(this.col) : line, solid = g => { const x = add(g, mt); x.castShadow = true; x.userData.mt = mt; this.solid.push(x); if (ln) add(g, ln, x); return x; };
+    this.main = solid(m.main); const e = m.eye;
+    if (Z) { this.turn = type === 2 ? Z.turn || 0 : 0; this.eyes = this.pup = this.mo = null; this.br = []; this.trunk = this.ears = null; this.crown = m.crown && solid(m.crown[0]); if (this.crown) this.crown.position.set(...m.crown[1]); if (!this.em) { this.em = new T.Sprite(emote('fear')); this.em.visible = false; this.em.renderOrder = 6; this.root.add(this.em); if (Z.halo) { const h = this.halo = new T.Mesh(new T.PlaneGeometry(1.25, 1.25), haloMat(Z.halo[this.col])); h.rotation.x = -Math.PI / 2; h.position.y = .018; this.root.add(h); } } return; } this.eyes = add(m.eyes, flat); this.pup = add(m.pup, flat); this.eyes.position.set(0, e[1], e[2]);
     this.br = [-1, 1].map(x => { const b = add(m.brow, flat); b.position.set(x * e[0], e[1] + e[3] * 1.8, e[2] + e[3] * .3); return b; }); this.mo = add(mouthG, ts); this.mo.position.set(...m.mouth);
     this.trunk = m.trunk && solid(m.trunk[0]); if (this.trunk) this.trunk.position.set(...m.trunk[1]); this.crown = m.crown && solid(m.crown[0]); if (this.crown) this.crown.position.set(...m.crown[1]);
     this.ears = m.ear && [-1, 1].map((x, i) => { const r = solid(m.ear[i]); r.position.set(x * m.ear[2][0], m.ear[2][1], m.ear[2][2]); return r; });
   }
   rest() { this.tx = this.tz = this.kneel = 0; this.sq = 1; this.fall = false; this.root.visible = true; this.root.rotation.set(0, this.yaw, 0); this.glow(false); if (this.crown) { this.body.add(this.crown); this.crown.scale.setScalar(1); this.crown.position.set(...this.m.crown[1]); this.crown.rotation.set(0, 0, 0); } }
-  glow(on) { this.solid.forEach(s => { s.material = on ? glowMat : mat; }); [this.eyes, this.pup, this.mo, ...this.br].forEach(x => { x.visible = !on; }); }
+  glow(on) { this.solid.forEach(s => { s.material = on ? glowMat : s.userData.mt; }); [this.eyes, this.pup, this.mo, ...this.br].forEach(x => { if (x) x.visible = !on; }); }
   update(t, dt) {
     const b = this.body, md = this.mood, e = this.m.eye, ph = this.ph, fear = md === 'fear' || md === 'panic', sleep = md === 'sleep', sad = md === 'sad';
     let d = this.ty - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * Math.min(1, dt * 6); this.root.rotation.y = this.yaw;
@@ -138,8 +142,12 @@ export class Actor {
     if (this.picked) { y += Math.abs(Math.sin(t * 6)) * .1; sy *= 1 + Math.sin(t * 12) * .02; }
     if (this.joy > 0) { this.joy -= dt; y += Math.abs(Math.sin(t * 9 + ph)) * .2; rz += Math.sin(t * 9 + ph) * .12; }
     if (this.nope > 0) { this.nope -= dt; this.root.rotation.y += Math.sin(t * 16) * .3; }
-    rx += (this.fall ? .5 : -.36 * Math.max(0, Math.cos(this.yaw - this.cam)) * (this.stage ? .25 : 1)); // kameraga boshini ko‘tarib qaraydi
+    rx += (this.fall ? .5 : -(this.Z ? this.Z.tilt : .36) * Math.max(0, Math.cos(this.yaw - this.cam)) * (this.stage ? .25 : 1)); // kameraga boshini ko‘tarib qaraydi
     const w = this.size * Math.pow(1 / Math.max(.2, sy), .6); b.position.set(x, y, 0); b.scale.set(w, this.size * sy * (1 - this.kneel * .22), w); b.rotation.set(rx + this.tx, 0, rz + this.tz);
+    if (this.Z) { if (this.turn) b.rotation.y = this.stage && !this.pose ? 0 : -this.turn * Math.max(0, Math.cos(this.yaw - this.cam)); // yuzsiz to‘plam: kayfiyat belgi va harakat bilan ko‘rinadi
+      if (this.talk > 0) { this.talk -= dt; b.scale.y *= 1 + Math.sin(t * 22) * .03; } if (this.Z.float) b.position.y += .05 + Math.sin(t * 1.7 + ph) * .022;
+      const on = md !== 'calm' && (md !== 'sad' && md !== 'sleep' || this.id % 5 === 2) && !this.seat && !this.stage && !this.fall && this.root.visible && this.size > .9; if (on) { this.em.material = emote(md); const q = .27 + Math.sin(t * 4 + ph) * .012; this.em.scale.set(q, q, q); this.em.position.set(.16, this.m.h * this.size + .1 + Math.sin(t * 2.4 + ph) * .025, 0); } this.em.visible = on; if (this.halo) this.halo.scale.setScalar(this.size); return;
+    }
     this.blink -= dt; if (this.blink < -.13) this.blink = 1.8 + Math.random() * 4;
     const open = this.fall || sleep ? .08 : this.blink < 0 ? .08 : fear ? 1.16 : sad ? .7 : this.joy > 0 ? .5 : 1; this.eyes.scale.y += (open - this.eyes.scale.y) * Math.min(1, dt * 26); const oy = this.eyes.scale.y;
     let gx = 0, gy = 0; if (this.look) { const a = Math.atan2(this.look.x - this.root.position.x, this.look.z - this.root.position.z) - this.yaw; gx = Math.cos(a) < 0 ? Math.sign(Math.sin(a)) : Math.sin(a); gy = Math.cos(a) > 0 ? -.35 : 0; }

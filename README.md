@@ -2,7 +2,7 @@
 
 Android uchun o‘zbekcha shaxmat ilovasi. Internetsiz ishlaydi, reklama va ro‘yxatdan o‘tish yo‘q.
 
-**Yuklab olish:** [dist/ChessNeo-4.0.apk](dist/ChessNeo-4.0.apk) (Android 7.0 va undan yuqori)
+**Yuklab olish:** [dist/ChessNeo-5.0.apk](dist/ChessNeo-5.0.apk) (Android 7.0 va undan yuqori)
 
 ## Tirik shaxmat
 
@@ -28,12 +28,28 @@ Haqiqiy shaxmat qoidalari, lekin 32 ta dona 32 ta qahramon: har birining nomi, k
 
 Fil haqiqiy fil, farzin esa sallali vazir. Barcha qahramonlar kod bilan yasalgan (`living/folk.mjs`), jang sahnalari `living/fx.mjs` da.
 
+## Donalar uslublari
+
+7 xil to‘plam, hammasi bepul va ochiq. Har birining o‘z shakllari, materiali, zali va taxtasi bor.
+
+| Uslub | Ko‘rinishi |
+|---|---|
+| Qahramonlar | Yuzli, anime uslubidagi personajlar |
+| Klassik yog‘och | Zarang va yong‘oqdan an’anaviy shakllar |
+| Afrosiyob | Fil suyagidan o‘yilgan qadimiy qo‘shin |
+| Rishton | Sirlangan sopol, islimi naqshlar |
+| Minimal | Sof geometriya |
+| Temur qo‘shini | Po‘lat sovut, feruza gumbazli qal’a |
+| Neon | Nurli kristallar |
+
+Modellar, materiallar va zallar `living/sets.mjs` da kod bilan yasalgan.
+
 ## Hikoya, maktab va to‘plam
 
 - **Hikoya: “So‘ngan chiroqlar”.** 8 bob, qahramonlar suhbati va maxsus janglar: piyodalar poygasi, to‘rt ot, olti fil, qamal, jumboqlar. Har bobda 3 tagacha yulduz.
 - **Maktab.** Donalar 10 ta darsda o‘z yurishini, himoya, mot, rokirovka va yo‘l-yo‘lakay urishni o‘rgatadi.
 - **Hujum uslublari.** Piyoda: uch zarba. Ot: osmondan sakrash. Fil: bo‘ron hamlasi. Rux: nur to‘plari. Farzin: oltin yomg‘ir. Shoh: hukmdor zarbasi.
-- **To‘plam.** 6 libos va 6 taxta. Tangalar faqat o‘ynab topiladi.
+- **To‘plam.** 6 libos va 12 taxta. Tangalar faqat o‘ynab topiladi.
 
 ## Imkoniyatlar
 

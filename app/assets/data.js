@@ -59,5 +59,16 @@ var STORY = [
     b: [['Iskandar', 'b6', 'Mot… Mana, tugadi. Endi quti yopiladi.'], ['Botir', 'w1', 'Har safar yopiladi. Va har safar kimdir uni qayta ochadi.'], ['Iskandar', 'b6', 'Yana o‘ynaymizmi, demoqchisan?'], ['Botir', 'w1', 'Albatta. Bu safar siz birinchi yurasiz.'], ['Shohruh', 'w6', 'Sakkizala chiroq yondi. Oltmish To‘rt Hovli yana yorug‘!']] }
 ];
 var SKIN = [['firuza', 'Firuza', 0, 'Asl libos'], ['anor', 'Anor', 150, 'Orqasida lentali belbog‘'], ['muz', 'Muz', 250, 'Yelkasida billurlar'], ['nilufar', 'Nilufar', 350, 'Gulbarg qanotlar'], ['tun', 'Tun', 500, 'O‘tkir tun qanotlari'], ['quyosh', 'Quyosh', 800, 'Boshida quyosh halqasi']];
-var BOARDS = [['firuza', 'Firuza', 0], ['anor', 'Anor', 0], ['lojuvard', 'Lojuvard', 0], ['oqshom', 'Oqshom', 120], ['marvarid', 'Marvarid', 200], ['qahrabo', 'Qahrabo', 300]];
-if (typeof module !== 'undefined') module.exports = { LESSONS: LESSONS, STORY: STORY };
+var BOARDS = [['firuza', 'Firuza', 0], ['anor', 'Anor', 0], ['lojuvard', 'Lojuvard', 0], ['oqshom', 'Oqshom', 120], ['marvarid', 'Marvarid', 200], ['qahrabo', 'Qahrabo', 300],
+  ['yongoq', 'Yong‘oq', 0], ['marmar', 'Marmar', 0], ['sopol', 'Sopol', 0], ['grafit', 'Grafit', 0], ['polat', 'Po‘lat', 0], ['neon', 'Neon', 0]];
+/* Donalar uslublari: id, nomi, mos taxta, tavsif */
+var SETS = [
+  ['qahramon', 'Qahramonlar', 'firuza', 'Yuzi, ko‘zi va kayfiyati bor anime uslubidagi qahramonlar. Liboslari ham almashadi.'],
+  ['yogoch', 'Klassik yog‘och', 'yongoq', 'Zarang va yong‘oqdan yo‘nilgan an’anaviy shakllar. Eng tez taniladigan to‘plam.'],
+  ['afrosiyob', 'Afrosiyob', 'marmar', 'Fil suyagidan o‘yilgan qadimiy qo‘shin: otliq, jangovar fil, arava va taxtdagi shoh.'],
+  ['rishton', 'Rishton', 'sopol', 'Sirlangan sopol: ko‘zalar, minora, hushtak-ot va ko‘k naqshli fil.'],
+  ['minimal', 'Minimal', 'grafit', 'Faqat sof geometriya. Ortiqcha bezaksiz, zamonaviy.'],
+  ['temur', 'Temur qo‘shini', 'polat', 'Po‘lat sovutli jangchilar, zirhli fil va feruza gumbazli qal’a.'],
+  ['neon', 'Neon', 'neon', 'Tungi sahnada havoda suzuvchi nurli kristallar.']
+];
+if (typeof module !== 'undefined') module.exports = { LESSONS: LESSONS, STORY: STORY, SETS: SETS };

@@ -13,4 +13,10 @@ with sync_playwright() as p:
         if k != 'firuza':
             for t in range(1, 7):
                 for c in (1, -1): save(f'{k}-p{t}{"w" if c > 0 else "b"}', f'Living.portrait({t},{c},220,220,false,"{k}")')
+    save('set-qahramon', 'Living.portrait(0,1,420,280,"trio","firuza")')
+    for k in g.evaluate('Living.sets'):
+        save(f'set-{k}', f'Living.portrait(0,1,420,280,"set","{k}")')
+        save(f'hero-{k}', f'Living.portrait(0,1,1200,560,true,"{k}")')
+        for t in range(1, 7):
+            for c in (1, -1): save(f'{k}-p{t}{"w" if c > 0 else "b"}', f'Living.portrait({t},{c},220,220,false,"{k}")')
     save('hero', 'Living.portrait(0,1,1200,560,true)'); b.close()

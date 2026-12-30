@@ -7,7 +7,7 @@
   var WHY = { mate: 'Shoh va mot', stalemate: 'Pat', fifty: '50 yurish qoidasi', repetition: 'Uch marta takrorlanish', material: 'Mot qilishga dona yetarli emas', time: 'Vaqt tugadi', resign: 'Taslim bo‘lish', agree: 'Kelishuv', goal: 'Maqsad hal bo‘ldi' };
 
   /* ---------- Xotira ---------- */
-  var DEF = { set: { sound: true, vib: true, dots: true, coord: true, board: 'firuza', talk: true, fx: 2, skin: 'firuza' }, last: { live: 1, mode: 'ai', level: 1, color: 'w', tc: 0 }, solved: {}, stats: {}, games: [], cur: null, coins: 0, own: { 's-firuza': 1, 'b-firuza': 1, 'b-anor': 1, 'b-lojuvard': 1 }, story: {}, less: {} };
+  var DEF = { set: { sound: true, vib: true, dots: true, coord: true, board: 'firuza', talk: true, fx: 2, skin: 'firuza', set: 'qahramon' }, last: { live: 1, mode: 'ai', level: 1, color: 'w', tc: 0 }, solved: {}, stats: {}, games: [], cur: null, coins: 0, own: { 's-firuza': 1, 'b-firuza': 1, 'b-anor': 1, 'b-lojuvard': 1 }, story: {}, less: {} };
   var S = JSON.parse(JSON.stringify(DEF));
   try { var raw = JSON.parse(localStorage.getItem('chessneo') || '{}'); Object.keys(raw).forEach(function (k) { S[k] = DEF[k] && !Array.isArray(DEF[k]) ? Object.assign({}, DEF[k], raw[k]) : raw[k]; }); } catch (e) {}
   if (S.v !== 4) { S.v = 4; S.coins = Object.keys(S.solved).length * 5 + Object.keys(S.stats).reduce(function (n, k) { return n + S.stats[k].W * 10; }, 0); }
@@ -149,23 +149,27 @@
   function seg(k, opts, val) { return '<div class="seg" data-k="' + k + '">' + opts.map(function (o) { return '<button data-o="' + o[0] + '" class="' + (String(o[0]) === String(val) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
   var canLive = null; function liveOk() { if (canLive === null) canLive = !!(window.Living && Living.ok()); return canLive; }
   function face(t, c, k) { return 'img/' + (k && k !== 'firuza' ? k + '-' : '') + 'p' + t + (c > 0 ? 'w' : 'b') + '.webp'; }
-  function skinOf(g) { return function (c) { return c === (g.mode === '2p' ? 1 : g.me) ? S.set.skin : 'firuza'; }; }
+  function look() { return S.set.set !== 'qahramon' ? S.set.set : ''; }
+  function lk(c, me) { return look() || (c === me ? S.set.skin : 'firuza'); }
+  function setInfo(id) { return SETS.find(function (x) { return x[0] === id; }) || SETS[0]; }
+  function skinOf(g) { return function (c) { if (look()) return look(); return c === (g.mode === '2p' ? 1 : g.me) ? S.set.skin : 'firuza'; }; }
   function por(t, c, k) { return '<img class="por" src="' + face(t, c, k) + '" alt="">'; }
   function title(g) { return g.story != null ? (g.story + 1) + '-bob. ' + STORY[g.story].name : g.mode === 'ai' ? LV[g.level][0] + 'ga qarshi' : 'Ikki kishilik o‘yin'; }
 
   function home() {
     var L = S.last, c = S.cur;
-    app.innerHTML = '<div class="hero"><img src="img/hero.webp" alt=""><h1>ChessNeo</h1><button class="ib gear" id="gear" aria-label="Sozlamalar">' + ART.icon('set') + '</button></div><div class="page hp">' + (!S.games.length && !Object.keys(S.less).length && liveOk() ? '<button class="tip" id="tip">' + por(1, 1) + '<div><b>Shaxmatni endi o‘rganyapsizmi?</b><p>Botir va do‘stlari 10 ta qisqa darsda o‘rgatadi.</p></div>' + ART.icon('next') + '</button>' : '') +
+    app.innerHTML = '<div class="hero"><img src="img/hero' + (look() ? '-' + look() : '') + '.webp" alt=""><h1>ChessNeo</h1><button class="ib gear" id="gear" aria-label="Sozlamalar">' + ART.icon('set') + '</button></div><div class="page hp">' + (!S.games.length && !Object.keys(S.less).length && liveOk() ? '<button class="tip" id="tip">' + por(1, 1) + '<div><b>Shaxmatni endi o‘rganyapsizmi?</b><p>Botir va do‘stlari 10 ta qisqa darsda o‘rgatadi.</p></div>' + ART.icon('next') + '</button>' : '') +
       (c ? '<button class="resume" id="res"><div class="mini"><div id="mb"></div></div><div><h2>Davom ettirish</h2><p>' + title(c) + ', ' + (Math.floor(c.moves.length / 2) + 1) + '-yurish</p></div>' + ART.icon('next') + '</button>' : '') +
       (liveOk() ? seg('live', [[1, 'Tirik'], [0, 'Klassik']], L.live) : '') +
+      (liveOk() && L.live ? '<button class="stl" id="stl"><img src="img/set-' + S.set.set + '.webp" alt=""><div><span>Donalar uslubi</span><b>' + setInfo(S.set.set)[1] + '</b></div>' + ART.icon('next') + '</button>' : '') +
       seg('mode', [['ai', 'Kompyuterga qarshi'], ['2p', 'Ikki kishi']], L.mode) +
-      (L.mode === 'ai' ? '<div class="f"><h2>Raqib</h2><div class="lv" data-k="level">' + LV.map(function (x, i) { return '<button data-o="' + i + '" class="' + (L.level === i ? 'on' : '') + '">' + por(x[1], L.color === 'b' ? 1 : -1) + '<span>' + x[0] + '</span>' + '</button>'; }).join('') + '</div></div>' +
+      (L.mode === 'ai' ? '<div class="f"><h2>Raqib</h2><div class="lv" data-k="level">' + LV.map(function (x, i) { return '<button data-o="' + i + '" class="' + (L.level === i ? 'on' : '') + '">' + por(x[1], L.color === 'b' ? 1 : -1, look()) + '<span>' + x[0] + '</span>' + '</button>'; }).join('') + '</div></div>' +
         '<div class="f"><h2>Donalaringiz</h2>' + seg('color', [['w', 'Oq'], ['r', 'Tasodifiy'], ['b', 'Qora']], L.color) + '</div>' : '<p>Bitta telefonda navbat bilan yuriladi.</p>') +
       '<div class="f"><h2>Vaqt, daqiqa</h2>' + seg('tc', TC.map(function (t, i) { return [i, t[0]]; }), L.tc) + '</div>' +
       '<button class="btn p" id="go">O‘yinni boshlash</button></div>';
     if (c) { new Board($('#mb'), { mini: true }).show(fenAt(c, c.moves.length), 0, c.mode === 'ai' && c.me < 0); $('#res').onclick = function () { G = c; play(); }; }
     app.onclick = function (e) { var b = e.target.closest('[data-o]'), k = b && b.closest('[data-k]'); if (!k || view !== 'home' || G) return; var n = k.dataset.k; L[n] = n === 'level' || n === 'tc' || n === 'live' ? +b.dataset.o : b.dataset.o; save(); var y = app.scrollTop; home(); app.scrollTop = y; };
-    $('#gear').onclick = function () { go('set'); }; if ($('#tip')) $('#tip').onclick = function () { go('learn'); };
+    $('#gear').onclick = function () { go('set'); }; if ($('#stl')) $('#stl').onclick = function () { styles('home'); }; if ($('#tip')) $('#tip').onclick = function () { go('learn'); };
     $('#go').onclick = function () { c ? sheet('<h2>Yangi o‘yin boshlansinmi?</h2><p>Tugallanmagan o‘yiningiz o‘chib ketadi.</p><button class="btn p" data-a="y">Yangi o‘yin</button><button class="btn" data-a="x">Bekor qilish</button>', { y: start }) : start(); };
   }
   function start() {
@@ -343,19 +347,34 @@
   /* ---------- Sozlamalar ---------- */
   function setts() {
     var s = S.set, sw = function (k, t) { return '<button class="row" role="switch" aria-checked="' + s[k] + '" data-s="' + k + '">' + t + '<span class="sw"></span></button>'; };
-    app.innerHTML = '<div class="page"><h1>Sozlamalar</h1><div class="f"><h2>Taxta</h2><div class="th">' + BOARDS.filter(function (b) { return S.own['b-' + b[0]]; }).map(function (b) { return '<button data-t="' + b[0] + '" class="' + (s.board === b[0] ? 'on' : '') + '"><div class="bd s" data-b="' + b[0] + '"></div>' + b[1] + '</button>'; }).join('') + '</div></div>' + (liveOk() ? '<div class="f"><h2>Jang sahnalari</h2>' + seg('fx', [[2, 'To‘liq'], [1, 'Qisqa'], [0, 'O‘chiq']], s.fx) + '<button class="btn" id="gal">' + ART.icon('play') + 'Sahnalarni ko‘rish</button></div>' : '') + '<div>' + sw('talk', 'Donalar gapirsin va ogohlantirsin') + sw('sound', 'Ovoz') + sw('vib', 'Tebranish') + sw('dots', 'Mumkin bo‘lgan yurishlar') + sw('coord', 'Koordinatalar') + '</div><button class="btn d" id="clr">Natijalarni o‘chirish</button><p>ChessNeo 4.0. Internetsiz ishlaydi, ma’lumotlaringiz faqat shu telefonda saqlanadi.</p></div>';
+    app.innerHTML = '<div class="page"><h1>Sozlamalar</h1>' + (liveOk() ? '<button class="stl" id="stl"><img src="img/set-' + S.set.set + '.webp" alt=""><div><span>Donalar uslubi</span><b>' + setInfo(S.set.set)[1] + '</b></div>' + ART.icon('next') + '</button>' : '') + '<div class="f"><h2>Taxta</h2><div class="th">' + BOARDS.filter(function (b) { return !b[2] || S.own['b-' + b[0]]; }).map(function (b) { return '<button data-t="' + b[0] + '" class="' + (s.board === b[0] ? 'on' : '') + '"><div class="bd s" data-b="' + b[0] + '"></div>' + b[1] + '</button>'; }).join('') + '</div></div>' + (liveOk() ? '<div class="f"><h2>Jang sahnalari</h2>' + seg('fx', [[2, 'To‘liq'], [1, 'Qisqa'], [0, 'O‘chiq']], s.fx) + '<button class="btn" id="gal">' + ART.icon('play') + 'Sahnalarni ko‘rish</button></div>' : '') + '<div>' + sw('talk', 'Donalar gapirsin va ogohlantirsin') + sw('sound', 'Ovoz') + sw('vib', 'Tebranish') + sw('dots', 'Mumkin bo‘lgan yurishlar') + sw('coord', 'Koordinatalar') + '</div><button class="btn d" id="clr">Natijalarni o‘chirish</button><p>ChessNeo 5.0. Internetsiz ishlaydi, ma’lumotlaringiz faqat shu telefonda saqlanadi.</p></div>';
     app.onclick = function (e) { if (view !== 'set') return; var a = e.target.closest('[data-s]'), t = e.target.closest('[data-t]'), f = e.target.closest('[data-k=fx] [data-o]'); if (f) { s.fx = +f.dataset.o; save(); var y = app.scrollTop; setts(); app.scrollTop = y; } if (a) { var k = a.dataset.s; s[k] = !s[k]; a.setAttribute('aria-checked', s[k]); save(); if (s[k] && (k === 'sound' || k === 'vib')) snd('move'); } if (t) { s.board = t.dataset.t; theme(); save(); setts(); } };
+    if ($('#stl')) $('#stl').onclick = function () { styles('set'); };
     if ($('#gal')) $('#gal').onclick = gallery;
     $('#clr').onclick = function () { sheet('<h2>Natijalar o‘chirilsinmi?</h2><p>O‘yinlar tarixi, statistika va yechilgan masalalar o‘chadi. Tangalar, liboslar va hikoya qoladi. Buni qaytarib bo‘lmaydi.</p><button class="btn d" data-a="y">O‘chirish</button><button class="btn" data-a="x">Bekor qilish</button>', { y: function () { S.stats = {}; S.games = []; S.solved = {}; save(); } }); };
   }
+  /* ---------- Donalar uslubini jonli ko‘rib tanlash ---------- */
+  function styles(bk) {
+    view = 'styles'; from = bk; nav.hidden = true; var cur = S.set.set, bd, mv = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'g8f6', 'd2d3'];
+    app.innerHTML = '<div class="game"><div class="top"><button class="ib" id="bk" aria-label="Orqaga">' + ART.icon('back') + '</button><h2>Donalar uslubi</h2></div><div class="mid lv3" id="sv"></div><div class="sti"><b></b><p></p></div><div class="stc">' + SETS.map(function (x) { return '<button data-u="' + x[0] + '"><img src="img/set-' + x[0] + '.webp" alt=""><span>' + x[1] + '</span></button>'; }).join('') + '</div><div class="stb"><button class="btn p" id="ok"></button></div></div>';
+    function show() {
+      var x = setInfo(cur); app.querySelectorAll('[data-u]').forEach(function (b) { b.className = b.dataset.u === cur ? 'on' : ''; if (b.className) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+      $('.sti b').textContent = x[1]; $('.sti p').textContent = x[3]; $('#ok').textContent = cur === S.set.set ? 'Hozir shu tanlangan' : 'Shu uslubni tanlash'; $('#ok').disabled = cur === S.set.set;
+      document.documentElement.dataset.b = cur === S.set.set ? S.set.board : x[2]; $('#sv').innerHTML = '<div id="bd"></div>'; var id = cur;
+      bd = new Living($('#bd'), { lesson: 1, phase: .3, sound: function () { return false; }, talk: function () { return false; }, dots: function () { return false; }, fx: function () { return 0; }, skin: function (c) { return id !== 'qahramon' ? id : c > 0 ? S.set.skin : 'firuza'; }, lost: function () { go(bk); } }); window.CNL = bd; bd.sync({ start: C.START, moves: mv }, mv.length, false);
+    }
+    $('.stc').onclick = function (e) { var b = e.target.closest('[data-u]'); if (b && b.dataset.u !== cur) { cur = b.dataset.u; show(); } };
+    $('#ok').onclick = function () { S.set.set = cur; S.set.board = setInfo(cur)[2]; save(); snd('ok'); go(bk); }; $('#bk').onclick = back; leave = theme; show();
+  }
+
   /* ---------- Jang sahnalari galereyasi ---------- */
   var SC = [[1, 'Piyoda', 'Yulduzga aylanish'], [2, 'Ot', 'Shamolga aylanish'], [3, 'Fil', 'Zilzila va billur'], [4, 'Rux', 'Bir zarbda qulash'], [5, 'Farzin', 'Girih sehri'], [6, 'Shoh', 'Tojning qulashi']];
   var AT = [[1, 'Piyoda', 'Uch zarba'], [2, 'Ot', 'Osmondan sakrash'], [3, 'Fil', 'Bo‘ron hamlasi'], [4, 'Rux', 'Nur to‘plari'], [5, 'Farzin', 'Oltin yomg‘ir'], [6, 'Shoh', 'Hukmdor zarbasi']], AF = ['', ['3P4/8/PP6/6K1', 'd4e5'], ['8/5N2/PP6/6K1', 'f3e5'], ['8/8/PP5B/6K1', 'h2e5'], ['8/8/PP2R3/6K1', 'e2e5'], ['8/8/PP6/4Q1K1', 'e1e5'], ['4K3/8/PP6/8', 'e4e5']];
   function gallery() {
     view = 'gal'; nav.hidden = true; var atk = false, cur = 0, n = 0, bd, gm;
     app.innerHTML = '<div class="game"><div class="top"><button class="ib" id="bk" aria-label="Orqaga">' + ART.icon('back') + '</button><h2>Jang sahnalari</h2></div><div class="mid lv3"><div id="bd"></div></div><div class="gt">' + seg('gm', [[0, 'Halok bo‘lish'], [1, 'Hujum']], 0) + '</div><div class="gs"></div></div>';
-    function list() { $('.gs').innerHTML = (atk ? AT : SC).map(function (x) { return '<button data-d="' + x[0] + '">' + por(x[0], atk ? 1 : -1, atk ? S.set.skin : '') + '<span><b>' + x[1] + '</b><i>' + x[2] + '</i></span></button>'; }).join(''); } list();
-    bd = new Living($('#bd'), { sound: function () { return S.set.sound; }, talk: function () { return false; }, dots: function () { return false; }, fx: function () { return 2; }, skin: function (c) { return c > 0 ? S.set.skin : 'firuza'; }, face: function (t, c) { return face(t, c, c > 0 ? S.set.skin : ''); }, lost: function () { go('set'); } }); window.CNL = bd;
+    function list() { $('.gs').innerHTML = (atk ? AT : SC).map(function (x) { return '<button data-d="' + x[0] + '">' + por(x[0], atk ? 1 : -1, look() || (atk ? S.set.skin : '')) + '<span><b>' + x[1] + '</b><i>' + x[2] + '</i></span></button>'; }).join(''); } list();
+    bd = new Living($('#bd'), { sound: function () { return S.set.sound; }, talk: function () { return false; }, dots: function () { return false; }, fx: function () { return 2; }, skin: function (c) { return lk(c, 1); }, face: function (t, c) { return face(t, c, lk(c, 1)); }, lost: function () { go('set'); } }); window.CNL = bd;
     function run(t) {
       cur = t; app.querySelectorAll('[data-d]').forEach(function (b) { b.className = +b.dataset.d === t ? 'on' : ''; });
       gm = atk ? { start: '6k1/pp3p2/8/4p3/' + AF[t][0] + ' w - - 0 1', moves: [AF[t][1]] } : t === 6 ? { start: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', moves: ['d1d8'] } : { start: '6k1/pp3p2/8/4' + ' pnbrq'[t] + '3/8/5N2/PP3P2/6K1 w - - 0 1', moves: ['f3e5'] };
@@ -411,7 +430,7 @@
     function text(t, c) { $('.les').className = 'les ' + (c || ''); $('.les').textContent = t; }
     function sync() { bd.sync(g, g.moves.length, me < 0); }
     function push(u) { g.moves.push(u); lock = true; sync(); }
-    bd = new Living($('#bd'), { lesson: 1, phase: o.phase == null ? .22 : o.phase, sound: function () { return S.set.sound; }, talk: function () { return false; }, dots: function () { return true; }, fx: function () { return S.set.fx ? 1 : 0; }, promo: promo, skin: function (c) { return c === me ? S.set.skin : 'firuza'; }, face: face, lost: function () { canLive = false; go(o.back); },
+    bd = new Living($('#bd'), { lesson: 1, phase: o.phase == null ? .22 : o.phase, sound: function () { return S.set.sound; }, talk: function () { return false; }, dots: function () { return true; }, fx: function () { return S.set.fx ? 1 : 0; }, promo: promo, skin: function (c) { return lk(c, me); }, face: function (t, c) { return face(t, c, lk(c, me)); }, lost: function () { canLive = false; go(o.back); },
       legal: function () { if (lock) return []; fenAt(g, g.moves.length); if (C.turn !== me) return []; var l = C.legal(); return st.p ? l.filter(function (m) { return (m & 127) === cur; }) : l; }, onMove: did }); window.CNL = bd; var cur;
     function load() {
       run++; st = o.steps[k]; g = { start: st.fen, moves: [] }; C.load(st.fen); me = st.pre ? -C.turn : C.turn; left = (st.stars || []).slice(); li = 0; cur = st.p ? C.sq(st.p) : -1; lock = true; bd.hush(); sync(); bd.stars(left.map(C.sq)); text(st.text);
@@ -440,7 +459,7 @@
   /* ---------- Maktab ---------- */
   function learn() {
     var d = LESSONS.filter(function (_, i) { return S.less[i]; }).length;
-    app.innerHTML = '<div class="page"><div class="hd"><h1>Maktab</h1>' + purse() + '</div><button class="resume" id="pz"><div class="pzi">' + ART.icon('puzzle') + '</div><div><h2>Mot masalalari</h2><p>' + Object.keys(S.solved).length + ' / ' + PUZZLES.length + ' yechildi</p></div>' + ART.icon('next') + '</button><div class="f"><div class="hd"><h2>Darslar</h2><span>' + d + ' / ' + LESSONS.length + '</span></div><div class="les2">' + LESSONS.map(function (l, i) { return '<button data-l="' + i + '" class="' + (S.less[i] ? 'dn' : '') + '">' + por(l.t, 1, S.set.skin) + '<b>' + l.name + '</b><span>' + (S.less[i] ? 'O‘tildi' : l.by + ' o‘rgatadi') + '</span></button>'; }).join('') + '</div></div></div>';
+    app.innerHTML = '<div class="page"><div class="hd"><h1>Maktab</h1>' + purse() + '</div><button class="resume" id="pz"><div class="pzi">' + ART.icon('puzzle') + '</div><div><h2>Mot masalalari</h2><p>' + Object.keys(S.solved).length + ' / ' + PUZZLES.length + ' yechildi</p></div>' + ART.icon('next') + '</button><div class="f"><div class="hd"><h2>Darslar</h2><span>' + d + ' / ' + LESSONS.length + '</span></div><div class="les2">' + LESSONS.map(function (l, i) { return '<button data-l="' + i + '" class="' + (S.less[i] ? 'dn' : '') + '">' + por(l.t, 1, lk(1, 1)) + '<b>' + l.name + '</b><span>' + (S.less[i] ? 'O‘tildi' : l.by + ' o‘rgatadi') + '</span></button>'; }).join('') + '</div></div></div>';
     app.onclick = function (e) { if (view !== 'learn') return; if (e.target.closest('#pz')) return go('puz'); var b = e.target.closest('[data-l]'); if (b) lesson(+b.dataset.l); };
   }
   function lesson(i) {
@@ -450,12 +469,12 @@
 
   /* ---------- To‘plam ---------- */
   function shop() {
-    var item = function (kind, x, pic, sub) { var id = kind + '-' + x[0], own = S.own[id], on = (kind === 's' ? S.set.skin : S.set.board) === x[0]; return '<button data-i="' + id + '" class="' + (on ? 'on' : own ? '' : 'lk') + '">' + pic + '<b>' + x[1] + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '<em>' + (on ? 'Tanlangan' : own ? 'Tanlash' : ART.icon('coin') + x[2]) + '</em></button>'; };
-    app.innerHTML = '<div class="page"><div class="hd"><h1>To‘plam</h1>' + purse() + '</div><p>Tangalar g‘alaba, dars, masala va hikoya uchun beriladi. Pulga sotilmaydi.</p><div class="f"><h2>Liboslar</h2><div class="shp">' + SKIN.map(function (x) { return item('s', x, '<img src="img/trio-' + x[0] + '.webp" alt="">', x[3]); }).join('') + '</div></div><div class="f"><h2>Taxtalar</h2><div class="shp b3">' + BOARDS.map(function (x) { return item('b', x, '<div class="bd s" data-b="' + x[0] + '"></div>'); }).join('') + '</div></div></div>';
+    var item = function (kind, x, pic, sub) { var id = kind + '-' + x[0], own = S.own[id], on = (kind === 's' ? !look() && S.set.skin : S.set.board) === x[0]; if (kind === 'b' && !x[2]) own = 1; return '<button data-i="' + id + '" class="' + (on ? 'on' : own ? '' : 'lk') + '">' + pic + '<b>' + x[1] + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '<em>' + (on ? 'Tanlangan' : own ? 'Tanlash' : ART.icon('coin') + x[2]) + '</em></button>'; };
+    app.innerHTML = '<div class="page"><div class="hd"><h1>To‘plam</h1>' + purse() + '</div><p>Tangalar g‘alaba, dars, masala va hikoya uchun beriladi. Pulga sotilmaydi.</p>' + (liveOk() ? '<button class="stl" id="stl"><img src="img/set-' + S.set.set + '.webp" alt=""><div><span>Donalar uslubi</span><b>' + setInfo(S.set.set)[1] + '</b><i>7 xil, hammasi ochiq</i></div>' + ART.icon('next') + '</button>' : '') + '<div class="f"><h2>Qahramonlar libosi</h2><div class="shp">' + SKIN.map(function (x) { return item('s', x, '<img src="img/trio-' + x[0] + '.webp" alt="">', x[3]); }).join('') + '</div></div><div class="f"><h2>Taxtalar</h2><div class="shp b3">' + BOARDS.map(function (x) { return item('b', x, '<div class="bd s" data-b="' + x[0] + '"></div>'); }).join('') + '</div></div></div>';
     app.onclick = function (e) {
-      var b = e.target.closest('[data-i]'); if (!b || view !== 'shop') return; var id = b.dataset.i, k = id[0], n = id.slice(2), x = (k === 's' ? SKIN : BOARDS).find(function (q) { return q[0] === n; }), y = app.scrollTop;
-      function use() { S.set[k === 's' ? 'skin' : 'board'] = n; theme(); save(); snd('move'); shop(); app.scrollTop = y; }
-      if (S.own[id]) return use();
+      if (view === 'shop' && e.target.closest('#stl')) return styles('shop'); var b = e.target.closest('[data-i]'); if (!b || view !== 'shop') return; var id = b.dataset.i, k = id[0], n = id.slice(2), x = (k === 's' ? SKIN : BOARDS).find(function (q) { return q[0] === n; }), y = app.scrollTop;
+      function use() { if (k === 's' && look()) { S.set.set = 'qahramon'; if (SETS.some(function (q) { return q[2] === S.set.board; })) S.set.board = 'firuza'; } S.set[k === 's' ? 'skin' : 'board'] = n; theme(); save(); snd('move'); shop(); app.scrollTop = y; }
+      if (S.own[id] || !x[2]) return use();
       var pic = k === 's' ? '<img class="big3" src="img/trio-' + n + '.webp" alt="">' : '';
       S.coins >= x[2] ? sheet(pic + '<h2>“' + x[1] + '” ochilsinmi?</h2><p>' + x[2] + ' tanga sarflanadi, sizda ' + S.coins + ' tanga bor.</p><button class="btn p" data-a="y">Ochish va tanlash</button><button class="btn" data-a="x">Bekor qilish</button>', { y: function () { S.coins -= x[2]; S.own[id] = 1; snd('ok'); use(); } }) : sheet(pic + '<h2>Yana ' + (x[2] - S.coins) + ' tanga kerak</h2><p>Hikoya bobi 80, dars 10, masala 5 tangagacha beradi. Kompyuterni yengsangiz, 10 dan 60 gacha.</p><button class="btn p" data-a="h">Hikoyaga o‘tish</button><button class="btn" data-a="x">Yopish</button>', { h: function () { go('story'); } });
     };
@@ -467,7 +486,7 @@
     if (!sheetEl.hidden) { closeSheet(true); return true; }
     if (view === 'home') return false; if (['story', 'learn', 'shop', 'stats', 'set'].indexOf(view) >= 0) { go('home'); return true; }
     if (view === 'won') { go('story'); return true; } if (view === 'talk') { G = null; go('story'); return true; }
-    var to = view === 'solve' ? 'puz' : view === 'task' ? from : view === 'puz' ? 'learn' : view === 'game' && G && G.story != null ? 'story' : view === 'rev' ? from : view === 'gal' ? 'set' : 'home'; G = null; from = 'home'; go(to); return true;
+    var to = view === 'solve' ? 'puz' : view === 'task' ? from : view === 'puz' ? 'learn' : view === 'game' && G && G.story != null ? 'story' : view === 'rev' ? from : view === 'gal' ? 'set' : view === 'styles' ? from : 'home'; G = null; from = 'home'; go(to); return true;
   }
   window.onBack = back; window.CN = { S: S, get G() { return G; }, core: C };
   document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
